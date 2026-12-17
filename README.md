@@ -101,6 +101,13 @@ to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning pa
 - [ ] 6. InDesign / Word integratsiyasi
 - [ ] 7. Paketlash (.exe)
 
+## Qarorlar
+
+- **AI xizmatlariga ulanish yo'q** (2026-12-17). Dastur mustaqil ishlaydi: Claude/OpenAI/Gemini API,
+  bulutga avtomatik yuklash qo'shilmaydi. Natija — `sessions/<sana>/` papkasi (`report.md`, skrinshotlar, ovoz);
+  uni AIga foydalanuvchi o'zi yuklaydi. Ovoz faqat lokal Whisper bilan matnga aylantiriladi.
+  Sabab: maxfiylik va qo'shimcha to'lovsiz ishlash. (Eslatma: Claude API ovozni qabul qilmaydi.)
+
 ## Taxminlar (assumptions)
 
 1. **Fayl ochish/saqlash** — Windowsda universal "fayl ochildi" hodisasi yo'q. Shuning uchun:
