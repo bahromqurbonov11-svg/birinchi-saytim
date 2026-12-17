@@ -1,15 +1,18 @@
-"""Asosiy yozib oluvchi: sichqoncha, klaviatura, aktiv oyna, hotkeylar."""
+"""Asosiy yozib oluvchi: sichqoncha, klaviatura, aktiv oyna, hotkeylar.
+
+UI (paneldagi belgi, hudud tanlash) bu yerda emas: `notify` va `on_change` orqali ulanadi."""
 from __future__ import annotations
 
+import os
 import re
 import threading
 import time
 
 from . import winapi
-from .capture import VoiceRecorder, take_screenshot
+from .capture import VoiceRecorder, grab_screen, save_image
 from .config import Config
 from .events import Session
-from .keys import FILE_COMBOS, MODIFIERS, combo_string, pynput_hotkey_to_combo, vk_to_name
+from .keys import FILE_COMBOS, MODIFIERS, combo_string, hotkey_to_combo, vk_to_name
 from .privacy import should_record_text
 from .textbuffer import TextBuffer
 
@@ -27,8 +30,19 @@ class Recorder:
         self.voice = VoiceRecorder(cfg.audio_samplerate, cfg.voice_max_seconds)
         self.voice.on_auto_stop = self._voice_done
         self.text = TextBuffer(self._emit_text, self._text_allowed, cfg.text_flush_seconds)
-        hk = cfg.hotkeys
-        self._own_combos = {pynput_hotkey_to_combo(x) for x in (hk.screenshot, hk.voice, hk.marker, hk.pause, hk.quit)}
+        self._own_combos = set()
+        for spec in cfg.hotkeys.bindings().values():
+            try:
+                self._own_combos.add(hotkey_to_combo(spec))
+            except ValueError:
+                pass
+        self.selecting = False  # hudud tanlash oynasi ochiq — bosishlar yozilmaydi
+        self.ui = None  # overlay.UiThread (hudud tanlash uchun); None bo'lsa — butun ekran
+        self.notify = print  # muhim xabarlar (tray rejimida — bildirishnoma)
+        self.on_change = lambda: None  # holat o'zgardi (belgi rangini yangilash)
+        self._listeners: list = []
+        self._hotkeys = None
+        self._pid = os.getpid()
 
     # ---------- yordamchilar ----------
     def _ctx(self) -> dict:
@@ -54,6 +68,8 @@ class Recorder:
             self.text.tick()
             if not self.paused:
                 w = winapi.active_window()
+                if w and w.pid == self._pid:
+                    w = None  # o'zimizning oynalar (hudud tanlash) yozilmaydi
                 if w and (self._window is None or w.key() != self._window.key()):
                     self.text.flush("window")
                     prev = self._window
@@ -68,7 +84,7 @@ class Recorder:
 
     # ---------- sichqoncha ----------
     def on_click(self, x, y, button, pressed):
-        if not pressed or self.paused:
+        if not pressed or self.paused or self.selecting:
             return
         self.text.flush("click")
         el = winapi.element_at(int(x), int(y))
@@ -85,7 +101,7 @@ class Recorder:
         if name in MODIFIERS:
             self._mods.add(MODIFIERS[name])
             return
-        if self.paused:
+        if self.paused or self.selecting:
             return
         real_mods = self._mods - {"Shift"}
         if real_mods:
@@ -123,18 +139,37 @@ class Recorder:
         if name in MODIFIERS:
             self._mods.discard(MODIFIERS[name])
 
-    # ---------- hotkeylar ----------
-    def screenshot(self):
-        if self.paused:
+    # ---------- amallar (hotkey va menyudan) ----------
+    def screenshot(self, region: bool = True):
+        if self.paused or self.selecting:
+            return
+        self.text.flush("screenshot")
+        try:
+            img, origin = grab_screen()
+        except Exception as e:  # noqa: BLE001
+            self.s.log("error", where="screenshot", message=str(e))
+            self.notify(f"Skrinshot olinmadi: {e}")
+            return
+        ctx = self._ctx()  # tanlash oynasi ochilishidan oldingi oyna
+        if region and self.ui is not None:
+            self.selecting = True
+            self.ui.select_region(img, origin, lambda box: self._save_shot(img, box, ctx))
+        else:
+            self._save_shot(img, None, ctx)
+
+    def _save_shot(self, img, box, ctx):
+        self.selecting = False
+        if box == "cancel":
             return
         n = self.s.next_index("screen")
         path = self.s.screens_dir / f"screen_{n:03d}.png"
         try:
-            take_screenshot(path)
-            self.s.log("screenshot", file=f"screens/{path.name}", **self._ctx())
-            print(f"[+] Skrinshot: {path.name}")
+            save_image(img, path, box)
+            extra = {"region": list(box)} if box else {}
+            self.s.log("screenshot", file=f"screens/{path.name}", **extra, **ctx)
         except Exception as e:  # noqa: BLE001
             self.s.log("error", where="screenshot", message=str(e))
+            self.notify(f"Skrinshot saqlanmadi: {e}")
 
     def toggle_voice(self):
         if self.voice.recording:
@@ -149,13 +184,14 @@ class Recorder:
         try:
             self.voice.start(path)
             self.s.log("voice_start", file=f"audio/{path.name}", **self._ctx())
-            print("[*] Ovoz yozilmoqda... (to'xtatish: yana Ctrl+Alt+V)")
         except Exception as e:  # noqa: BLE001
             self.s.log("error", where="voice", message=str(e))
+            self.notify(f"Mikrofon ishlamadi: {e}")
+        self.on_change()
 
     def _voice_done(self, path, seconds):
         self.s.log("voice", file=f"audio/{path.name}", seconds=seconds)
-        print(f"[+] Ovozli izoh saqlandi: {path.name} ({seconds} s)")
+        self.on_change()
 
     def marker(self):
         if self.paused:
@@ -163,49 +199,71 @@ class Recorder:
         self.text.flush("marker")
         n = self.s.next_index("marker")
         self.s.log("marker", n=n, **self._ctx())
-        print(f"[!] Muammo belgisi #{n}")
 
     def toggle_pause(self):
         self.text.flush("pause")
+        if self.voice.recording and not self.paused:
+            res = self.voice.stop()
+            if res:
+                self._voice_done(*res)
         self.paused = not self.paused
         self.s.log("pause" if self.paused else "resume")
-        print("[||] Pauza" if self.paused else "[>] Davom etmoqda")
+        self.on_change()
 
     def quit(self):
         self.stop_event.set()
 
-    # ---------- ishga tushirish ----------
-    def run(self) -> None:
+    # ---------- ishga tushirish / to'xtatish ----------
+    def start(self) -> list[tuple[str, str]]:
+        """Tinglovchilarni ishga tushiradi. Band qilinmagan hotkeylar ro'yxatini qaytaradi."""
         from pynput import keyboard, mouse
 
-        hk = self.cfg.hotkeys
-        hotkeys = keyboard.GlobalHotKeys({
-            hk.screenshot: self.screenshot,
-            hk.voice: self.toggle_voice,
-            hk.marker: self.marker,
-            hk.pause: self.toggle_pause,
-            hk.quit: self.quit,
-        })
-        kl = keyboard.Listener(on_press=self.on_press, on_release=self.on_release)
-        ml = mouse.Listener(on_click=self.on_click)
-        poller = threading.Thread(target=self._poll_windows, daemon=True)
+        from .hotkeys import HotkeyManager
 
+        actions = {
+            "screenshot": lambda: self.screenshot(region=True),
+            "voice": self.toggle_voice,
+            "marker": self.marker,
+            "pause": self.toggle_pause,
+            "quit": self.quit,
+        }
+        bindings = {spec: actions[name] for name, spec in self.cfg.hotkeys.bindings().items() if name in actions}
+        self._hotkeys = HotkeyManager(bindings)
+        failed = self._hotkeys.start()
+        for spec, why in failed:
+            self.s.log("error", where="hotkey", hotkey=spec, message=why)
+
+        self._listeners = [
+            keyboard.Listener(on_press=self.on_press, on_release=self.on_release),
+            mouse.Listener(on_click=self.on_click),
+        ]
         self.s.log("session_start")
-        for x in (hotkeys, kl, ml, poller):
+        for x in self._listeners:
             x.start()
+        threading.Thread(target=self._poll_windows, daemon=True).start()
+        return failed
+
+    def stop(self) -> None:
+        self.stop_event.set()
+        if self._hotkeys:
+            self._hotkeys.stop()
+        for x in self._listeners:
+            x.stop()
+        self.text.flush("quit")
+        if self.voice.recording:
+            res = self.voice.stop()
+            if res:
+                self._voice_done(*res)
+        self.s.log("session_end")
+        self.s.close()
+
+    def run(self) -> None:
+        """Konsol rejimi (belgisiz): Ctrl+C yoki quit() gacha bloklaydi."""
+        self.start()
         try:
             while not self.stop_event.wait(0.2):
                 pass
         except KeyboardInterrupt:
             pass
         finally:
-            for x in (hotkeys, kl, ml):
-                x.stop()
-            self.text.flush("quit")
-            if self.voice.recording:
-                res = self.voice.stop()
-                if res:
-                    self._voice_done(*res)
-            self.s.log("session_end")
-            self.s.close()
-
+            self.stop()

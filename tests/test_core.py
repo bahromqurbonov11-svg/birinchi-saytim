@@ -2,7 +2,7 @@ import json
 
 from teach_by_doing.config import Config
 from teach_by_doing.events import Session, read_events
-from teach_by_doing.keys import combo_string, pynput_hotkey_to_combo
+from teach_by_doing.keys import combo_string, hotkey_to_combo, hotkey_to_pynput, parse_hotkey
 from teach_by_doing.privacy import should_record_text
 from teach_by_doing.recorder import Recorder
 from teach_by_doing.report import build_report
@@ -48,9 +48,29 @@ def test_privacy_rules():
     assert not should_record_text(focused_is_password=False, window_title="Enter Password", sensitive_words=w)
 
 
-def test_hotkey_names():
-    assert pynput_hotkey_to_combo("<ctrl>+<alt>+s") == "Ctrl+Alt+S"
+def test_hotkey_parsing():
+    assert parse_hotkey("alt+`") == ({"Alt"}, 0xC0)
+    assert parse_hotkey("Ctrl + Shift + F9") == ({"Ctrl", "Shift"}, 0x78)
+    assert parse_hotkey("win+j") == ({"Win"}, ord("J"))
+    assert hotkey_to_combo("ctrl+`") == "Ctrl+`"
+    assert hotkey_to_pynput("win+`") == "<cmd>+`"
     assert combo_string({"Shift", "Ctrl"}, "S") == "Ctrl+Shift+S"
+    for bad in ("`", "alt+", "hyper+x", "alt+nosuchkey"):
+        try:
+            parse_hotkey(bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+
+
+def test_default_hotkeys_are_rare_two_key_combos():
+    from teach_by_doing.config import Hotkeys
+
+    b = Hotkeys().bindings()
+    assert set(b) == {"screenshot", "voice", "marker"}
+    combos = [parse_hotkey(x) for x in b.values()]
+    assert all(len(mods) == 1 and vk == 0xC0 for mods, vk in combos)
+    assert len({frozenset(m) for m, _ in combos}) == 3  # hammasi har xil
 
 
 class K:
@@ -68,11 +88,11 @@ def test_recorder_keys_and_report(tmp_path, monkeypatch):
     # Ctrl+S -> hotkey + file save
     r.on_press(K(name="ctrl_l"))
     r.on_press(K(char="\x13", vk=83))
-    # o'z hotkeyimiz (Ctrl+Alt+M) yozilmasligi kerak
-    r.on_press(K(name="alt_l"))
-    r.on_press(K(char=None, vk=77))
-    r.on_release(K(name="alt_l"))
     r.on_release(K(name="ctrl_l"))
+    # o'z hotkeyimiz (Alt+`) yozilmasligi kerak
+    r.on_press(K(name="alt_l"))
+    r.on_press(K(char="`", vk=0xC0))
+    r.on_release(K(name="alt_l"))
     r.marker()
     s.close()
 
@@ -119,3 +139,66 @@ def test_transcribe_session_writes_json_and_skips_done(tmp_path):
     transcribe_session(s.dir, fake, log=lambda m: None)
     assert calls == ["voice_001.wav", "voice_002.wav"]  # ikkinchi marta qayta qilinmadi
     assert "matn voice_001" in build_report(s.dir)
+
+
+def test_normalize_box():
+    from teach_by_doing.overlay import normalize_box
+
+    assert normalize_box(100, 80, 10, 20, 1920, 1080) == (10, 20, 100, 80)
+    assert normalize_box(5, 5, 7, 8, 1920, 1080) is None  # shunchaki bosish
+    assert normalize_box(-50, -50, 3000, 2000, 1920, 1080) == (0, 0, 1920, 1080)
+
+
+def test_tray_icon_colors():
+    from teach_by_doing.tray import COLORS, make_icon
+
+    for state, color in COLORS.items():
+        img = make_icon(state)
+        assert img.size == (64, 64)
+        assert img.getpixel((32, 32))[:3] == color
+
+
+def test_region_screenshot_saved_and_cancel(tmp_path, monkeypatch):
+    from PIL import Image
+
+    img = Image.new("RGB", (200, 100), (10, 20, 30))
+    monkeypatch.setattr("teach_by_doing.recorder.grab_screen", lambda: (img, (0, 0)))
+
+    class FakeUi:
+        def __init__(self):
+            self.answers = [(10, 10, 60, 40), "cancel", None]
+
+        def select_region(self, image, origin, on_done):
+            on_done(self.answers.pop(0))
+
+    s = Session(tmp_path, "s4")
+    r = Recorder(Config(), s)
+    r.ui = FakeUi()
+    r.screenshot()          # hudud
+    r.screenshot()          # bekor qilindi
+    r.screenshot()          # bosish -> butun ekran
+    r.ui = None
+    r.screenshot(region=False)
+    s.close()
+    shots = [e for e in read_events(s.events_path) if e["type"] == "screenshot"]
+    assert [e["file"] for e in shots] == ["screens/screen_001.png", "screens/screen_002.png", "screens/screen_003.png"]
+    assert shots[0]["region"] == [10, 10, 60, 40]
+    assert Image.open(s.screens_dir / "screen_001.png").size == (50, 30)
+    assert Image.open(s.screens_dir / "screen_002.png").size == (200, 100)
+    assert not r.selecting
+
+
+def test_region_selector_failure_falls_back_to_full_screen(monkeypatch):
+    import threading
+
+    from teach_by_doing import overlay
+
+    def boom(*a, **k):
+        raise RuntimeError("no display")
+
+    monkeypatch.setattr(overlay, "_RegionSelector", boom)
+    ui = overlay.UiThread.__new__(overlay.UiThread)
+    ui.call = lambda fn: fn()  # Tk oqimisiz
+    got, done = [], threading.Event()
+    ui.select_region(object(), (0, 0), lambda b: (got.append(b), done.set()))
+    assert done.wait(2) and got == [None]

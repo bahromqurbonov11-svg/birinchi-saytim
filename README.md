@@ -15,11 +15,52 @@ pip install -r requirements.txt
 
 ## Ishlatish
 
+**`Ishga-tushirish.bat`** ni ikki marta bosing. Hech qanday oyna ochilmaydi — faqat pastki panelda,
+soat yonida kichik belgi paydo bo'ladi (Wi-Fi, ovoz belgilari qatorida):
+
+| Belgi | Holat |
+|-------|-------|
+| 🟢 yashil nuqta | yozib olinmoqda |
+| ⚪ kulrang nuqta | pauza |
+| 🔴 qizil nuqta | ovozli izoh yozilmoqda |
+
+Belgini bossangiz, menyu chiqadi: skrinshot, ovozli izoh, muammo belgisi, pauza, sessiya papkasi,
+**Tugatish va hisobot**. Windows belgini `^` ichiga yashirsa, uni sudrab panelga chiqarib qo'ying.
+
+### Tugmalar
+
+Hammasi **bitta tugmada** — Esc ostidagi `` ` `` (rus tartibida **Ё**), faqat oldidagisi har xil:
+
+| Tugmalar | Vazifasi |
+|----------|----------|
+| **Alt + `**   | Skrinshot — hududni sichqoncha bilan belgilaysiz |
+| **Ctrl + `**  | Ovozli izoh: boshlash / to'xtatish |
+| **Win + `**   | "Shu yerda qiynaldim" belgisi |
+
+Nega aynan shular: Word, InDesign, Photoshop, brauzer va Windowsning o'zi bu birikmalarni ishlatmaydi.
+Bundan tashqari dastur ularni Windowsda **band qilib qo'yadi** — ular boshqa dasturga umuman yetib bormaydi.
+Agar biror dastur birikmani allaqachon egallagan bo'lsa, ishga tushganda bildirishnoma chiqadi
+va `config.toml` da boshqasini tanlash mumkin (masalan `"ctrl+shift+f9"`). Menyu doim ishlaydi.
+
+### Hudud tanlab skrinshot
+
+![Hudud tanlash](docs/hudud-tanlash.png)
+
+Alt + ` bosilganda ekran "muzlaydi" va xiralashadi:
+- sichqonchani bosib, tortib qo'yib yuboring — faqat shu hudud saqlanadi;
+- shunchaki bir marta bosing — butun ekran saqlanadi;
+- Esc yoki o'ng tugma — bekor qilish.
+
+### Konsol buyruqlari (sozlash uchun)
+
 ```bat
-python -m teach_by_doing            :: yozib olishni boshlash
-python -m teach_by_doing report sessions\2026-12-17_10-00-00   :: hisobotni qayta yaratish
-python -m teach_by_doing transcribe sessions\2026-12-17_10-00-00   :: ovozli izohlarni matnga aylantirish
+python -m teach_by_doing --console        :: belgisiz, konsolda (xatolarni ko'rish uchun)
+python -m teach_by_doing report sessions\2026-12-17_10-00-00
+python -m teach_by_doing transcribe sessions\2026-12-17_10-00-00
 ```
+
+Sozlash: `config.example.toml` ni `config.toml` ga nusxalang va o'zgartiring.
+Ko'rinmas rejimda xato bo'lsa, u sessiya papkasidagi `error.log` ga yoziladi.
 
 ### Ovozli izohlarni matnga aylantirish (ixtiyoriy)
 
@@ -30,16 +71,6 @@ pip install faster-whisper
 Matn `transcripts.json` ga yoziladi va `report.md` da har bir 🎙 izoh ostida chiqadi.
 Ovoz hech qayerga yuborilmaydi. Faqat model birinchi marta internetdan **yuklab olinadi**;
 to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning papkasini yozing.
-
-| Tugmalar      | Vazifasi |
-|---------------|----------|
-| Ctrl+Alt+S    | Skrinshot (barcha monitorlar) |
-| Ctrl+Alt+V    | Ovozli izoh: boshlash / to'xtatish (maks. 120 s) |
-| Ctrl+Alt+M    | "Shu yerda qiynaldim" belgisi |
-| Ctrl+Alt+P    | Pauza / davom ettirish |
-| Ctrl+Alt+Q    | Tugatish va `report.md` yaratish |
-
-Sozlash: `config.example.toml` ni `config.toml` ga nusxalang va o'zgartiring.
 
 ## Nima yoziladi
 
@@ -62,10 +93,11 @@ Sozlash: `config.example.toml` ni `config.toml` ga nusxalang va o'zgartiring.
 ## Bosqichlar
 
 - [x] 1. Skelet: config, `events.jsonl`, aktiv oyna, sichqoncha, klaviatura
-- [x] 2. Hotkeylar (skrinshot, ovoz, belgi, pauza, chiqish)
+- [x] 2. Hotkeylar 
 - [x] 3. Skrinshot va ovoz yozish
 - [x] 4. `report.md` yaratish
 - [x] 5. Whisper (oflayn) transkripsiya — `faster-whisper`, CPU, int8
+- [x] 5½. Paneldagi belgi, kamyob tugmalar, hudud tanlab skrinshot
 - [ ] 6. InDesign / Word integratsiyasi
 - [ ] 7. Paketlash (.exe)
 
@@ -77,14 +109,17 @@ Sozlash: `config.example.toml` ni `config.toml` ga nusxalang va o'zgartiring.
    Menyu orqali saqlash hozircha faqat `click` sifatida ko'rinadi (6-bosqichda Word/InDesign API orqali aniqlashtiriladi).
 2. **Matn yig'ish** — 2 soniya pauza, Enter, Tab, Esc, sichqoncha bosish, oyna almashishi yoki kombinatsiya bosilganda
    bitta `type` hodisasi chiqadi. Backspace oxirgi harfni o'chiradi; strelka bilan tahrir hisobga olinmaydi.
-3. **O'z hotkeylarimiz** (Ctrl+Alt+S va h.k.) `hotkey` sifatida log qilinmaydi.
+3. **O'z hotkeylarimiz** (Alt+` va h.k.) `hotkey` sifatida log qilinmaydi.
 4. **Ovoz** — 16 kHz mono WAV, standart mikrofon. Ikkinchi bosishda yoki 120 s dan keyin to'xtaydi.
 5. **Skrinshot** — barcha monitorlar bitta rasmda.
-6. Kutubxonalar: `pynput` (klaviatura/sichqoncha/hotkey), `uiautomation` (element nomlari, parol aniqlash),
+6. Kutubxonalar: `pynput` (klaviatura/sichqoncha), Windows `RegisterHotKey` (hotkeylar), `pystray` (belgi), `tkinter` (hudud tanlash), `uiautomation` (element nomlari, parol aniqlash),
    `mss` (skrinshot), `sounddevice`+`soundfile` (ovoz), `psutil` (jarayon nomi).
-7. **Whisper** — `faster-whisper` tanlandi (CPU'da tez, PyTorch kerak emas). Standart model `base`;
+7. **Ko'rinmaslik** — `pythonw` orqali konsolsiz ishlaydi; bildirishnoma faqat xato bo'lsa chiqadi
+   (masalan tugma band bo'lsa yoki mikrofon ishlamasa). Dastur ikkinchi marta ishga tushmaydi (bitta belgi).
+   Hudud tanlash oynasi paytidagi bosishlar va o'z oynalarimiz yozib olinmaydi.
+8. **Whisper** — `faster-whisper` tanlandi (CPU'da tez, PyTorch kerak emas). Standart model `base`;
    o'zbek tili uchun `small` yoki `medium` aniqroq, lekin sekinroq. Til standart holatda avtomatik aniqlanadi.
-8. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
+9. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
    Windows tomonidan bloklanishi mumkin.
 
 ## Testlar

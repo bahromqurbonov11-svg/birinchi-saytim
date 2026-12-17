@@ -8,11 +8,19 @@ from pathlib import Path
 
 @dataclass
 class Hotkeys:
-    screenshot: str = "<ctrl>+<alt>+s"
-    voice: str = "<ctrl>+<alt>+v"
-    marker: str = "<ctrl>+<alt>+m"
-    pause: str = "<ctrl>+<alt>+p"
-    quit: str = "<ctrl>+<alt>+q"
+    """Kamyob ikki tugmali birikmalar. Hammasi bitta tugmada: ` (Esc ostidagi, rus tartibida Ё).
+
+    Windowsda RegisterHotKey orqali band qilinadi — boshqa dasturga yetib bormaydi.
+    Bo'sh qator = o'chirilgan. Format: "alt+`", "ctrl+shift+f9", "win+`".
+    """
+    screenshot: str = "alt+`"   # hudud tanlab skrinshot
+    voice: str = "ctrl+`"       # ovozli izoh: boshlash / to'xtatish
+    marker: str = "win+`"       # "shu yerda qiynaldim" belgisi
+    pause: str = ""             # standart: faqat paneldagi belgi menyusidan
+    quit: str = ""              # standart: faqat paneldagi belgi menyusidan
+
+    def bindings(self) -> dict[str, str]:
+        return {k: v for k, v in vars(self).items() if v}
 
 
 @dataclass

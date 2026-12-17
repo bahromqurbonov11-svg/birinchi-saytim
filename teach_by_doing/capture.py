@@ -6,14 +6,26 @@ import time
 from pathlib import Path
 
 
-def take_screenshot(path: Path) -> Path:
+def grab_screen():
+    """Butun virtual ekranni (barcha monitorlar) olish. -> (PIL.Image, (chap, yuqori))"""
     import mss
-    import mss.tools
+    from PIL import Image
 
     with mss.mss() as sct:
-        shot = sct.grab(sct.monitors[0])  # barcha monitorlar birga
-        mss.tools.to_png(shot.rgb, shot.size, output=str(path))
+        mon = sct.monitors[0]
+        shot = sct.grab(mon)
+        img = Image.frombytes("RGB", shot.size, shot.rgb)
+    return img, (mon["left"], mon["top"])
+
+
+def save_image(img, path: Path, box: tuple[int, int, int, int] | None = None) -> Path:
+    (img.crop(box) if box else img).save(path, "PNG", optimize=True)
     return path
+
+
+def take_screenshot(path: Path) -> Path:
+    img, _ = grab_screen()
+    return save_image(img, path)
 
 
 class VoiceRecorder:

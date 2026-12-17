@@ -28,6 +28,7 @@ class WindowInfo:
     hwnd: int
     title: str
     process: str
+    pid: int = 0
 
     def key(self) -> tuple:
         return (self.hwnd, self.title)
@@ -49,7 +50,7 @@ def active_window() -> WindowInfo | None:
         proc = psutil.Process(pid.value).name()
     except Exception:  # noqa: BLE001
         proc = "?"
-    return WindowInfo(hwnd=int(hwnd), title=buf.value, process=proc)
+    return WindowInfo(hwnd=int(hwnd), title=buf.value, process=proc, pid=int(pid.value))
 
 
 def element_at(x: int, y: int) -> dict | None:
@@ -83,3 +84,28 @@ def focused_is_password() -> bool | None:
             return bool(el.IsPassword)
     except Exception:  # noqa: BLE001
         return None
+
+
+def set_dpi_aware() -> None:
+    """Yuqori DPI ekranlarda skrinshot va sichqoncha koordinatalari mos kelishi uchun."""
+    if not IS_WINDOWS:
+        return
+    try:  # pragma: no cover
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:  # noqa: BLE001
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+_mutex = None
+
+
+def single_instance(name: str = "teach-by-doing-single-instance") -> bool:
+    """Dastur ikkinchi marta ishga tushmasligi uchun. True = biz birinchimiz."""
+    global _mutex
+    if not IS_WINDOWS:
+        return True
+    _mutex = ctypes.windll.kernel32.CreateMutexW(None, False, name)  # pragma: no cover
+    return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS

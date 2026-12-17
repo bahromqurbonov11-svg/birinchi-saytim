@@ -10,15 +10,22 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] Ctrl+S -> `hotkey` + `file: save`
 - [ ] **Maxfiylik:** brauzerda parol maydoniga yozish -> faqat `"redacted": true`, matn YO'Q
 
-## 2–3-bosqich — hotkeylar, skrinshot, ovoz
-- [ ] Ctrl+Alt+S -> `screens/screen_001.png`, konsolda xabar
-- [ ] Ctrl+Alt+V, gapirish, yana Ctrl+Alt+V -> `audio/voice_001.wav` eshitiladi
-- [ ] Ctrl+Alt+M -> `marker` hodisasi
-- [ ] Ctrl+Alt+P -> pauza paytida hech narsa yozilmaydi, qayta bosish -> davom etadi
-- [ ] Ctrl+Alt+S/V/M o'zi `hotkey` sifatida log qilinmaydi
+## 2–3-bosqich — belgi, tugmalar, skrinshot, ovoz
+- [ ] `Ishga-tushirish.bat` -> hech qanday oyna yo'q, soat yonida yashil nuqtali belgi
+- [ ] Ikkinchi marta ishga tushirish -> ikkinchi belgi paydo BO'LMAYDI
+- [ ] Bildirishnoma "tugmalar band" chiqmadi (chiqsa — qaysi biri, shu yerga yozing)
+- [ ] Alt+` -> ekran xiralashadi; hudud chizish -> `screens/screen_001.png` faqat shu hudud
+- [ ] Alt+` -> bir marta bosish -> butun ekran; Esc -> hech narsa saqlanmaydi
+- [ ] 2 monitor bo'lsa: ikkalasida ham hudud tanlash ishlaydimi?
+- [ ] Ekran masshtabi 125%/150% bo'lsa: kesilgan joy aynan belgilangan joymi?
+- [ ] Ctrl+` -> belgi qizil; gapirish; yana Ctrl+` -> yashil, `audio/voice_001.wav` eshitiladi
+- [ ] Win+` -> `marker` hodisasi, Start menyusi ochilMAYDI
+- [ ] Word/InDesign'da Alt+`, Ctrl+`, Win+` bosilganda dasturning o'zida hech narsa sodir bo'lmaydi
+- [ ] Menyu -> Pauza -> belgi kulrang, hech narsa yozilmaydi; qayta -> yashil
+- [ ] Menyu -> "Sessiya papkasini ochish" ishlaydi
 
 ## 4-bosqich — hisobot
-- [ ] Ctrl+Alt+Q -> `report.md` yaratiladi
+- [ ] Menyu -> "Tugatish va hisobot" -> belgi yo'qoladi, `report.md` yaratiladi
 - [ ] Hisobotda: umumiy ma'lumot, muammo belgilari ro'yxati, dasturlar bo'yicha xronologiya
 - [ ] Skrinshot va ovoz havolalari ochiladi (VS Code / GitHub preview'da)
 - [ ] `python -m teach_by_doing report sessions\<papka>` qayta yaratadi

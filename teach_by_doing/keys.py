@@ -1,4 +1,4 @@
-"""Tugma nomlari va kombinatsiyalar (pynput obyektlaridan mustaqil qism)."""
+"""Tugma nomlari, kombinatsiyalar va hotkey qatorlarini tahlil qilish (platformadan mustaqil)."""
 from __future__ import annotations
 
 MODIFIERS = {
@@ -17,6 +17,23 @@ FILE_COMBOS = {
     "Ctrl+N": "new",
 }
 
+# Windows RegisterHotKey modifikatorlari
+MOD_FLAGS = {"Alt": 0x1, "Ctrl": 0x2, "Shift": 0x4, "Win": 0x8}
+MOD_ALIASES = {"ctrl": "Ctrl", "control": "Ctrl", "alt": "Alt", "shift": "Shift",
+               "win": "Win", "cmd": "Win", "super": "Win"}
+
+# Maxsus tugmalar: nom -> virtual-key kodi
+SPECIAL_VK = {
+    "`": 0xC0, "grave": 0xC0, "backtick": 0xC0,
+    "-": 0xBD, "=": 0xBB, "[": 0xDB, "]": 0xDD, "\\": 0xDC, ";": 0xBA, "'": 0xDE,
+    ",": 0xBC, ".": 0xBE, "/": 0xBF,
+    "pause": 0x13, "scrolllock": 0x91, "insert": 0x2D, "home": 0x24, "end": 0x23,
+    "pageup": 0x21, "pagedown": 0x22, "space": 0x20,
+}
+VK_NAMES = {}
+for _n, _v in SPECIAL_VK.items():
+    VK_NAMES.setdefault(_v, _n if len(_n) == 1 else _n.capitalize())
+
 
 def vk_to_name(vk: int | None) -> str | None:
     if vk is None:
@@ -25,7 +42,7 @@ def vk_to_name(vk: int | None) -> str | None:
         return chr(vk)
     if 112 <= vk <= 135:
         return f"F{vk - 111}"
-    return None
+    return VK_NAMES.get(vk)
 
 
 def combo_string(mods: set[str], key_name: str) -> str:
@@ -33,17 +50,49 @@ def combo_string(mods: set[str], key_name: str) -> str:
     return "+".join(ordered + [key_name])
 
 
-def pynput_hotkey_to_combo(hk: str) -> str:
-    """'<ctrl>+<alt>+s' -> 'Ctrl+Alt+S' (o'z hotkeylarimizni filtrlash uchun)."""
-    mods, key = set(), ""
-    for part in hk.split("+"):
-        part = part.strip()
-        if part.startswith("<") and part.endswith(">"):
-            name = part[1:-1]
-            if name in MODIFIERS:
-                mods.add(MODIFIERS[name])
-            else:
-                key = name.capitalize()
-        else:
-            key = part.upper()
-    return combo_string(mods, key)
+def parse_hotkey(spec: str) -> tuple[set[str], int]:
+    """'alt+`' -> ({'Alt'}, 0xC0). Noto'g'ri bo'lsa ValueError."""
+    parts = [p.strip().lower() for p in spec.replace(" ", "").split("+")]
+    # "ctrl++" kabi holat uchun: bo'sh qism '+' tugmasini anglatmaydi — qo'llab-quvvatlanmaydi
+    if not parts or any(p == "" for p in parts):
+        raise ValueError(f"Noto'g'ri hotkey: {spec!r}")
+    *mod_parts, key = parts
+    mods = set()
+    for m in mod_parts:
+        if m not in MOD_ALIASES:
+            raise ValueError(f"Noma'lum modifikator {m!r} ({spec!r})")
+        mods.add(MOD_ALIASES[m])
+    if not mods:
+        raise ValueError(f"Hotkey kamida bitta modifikator bilan bo'lishi kerak: {spec!r}")
+    if len(key) == 1 and key.isalnum():
+        vk = ord(key.upper())
+    elif key.startswith("f") and key[1:].isdigit() and 1 <= int(key[1:]) <= 24:
+        vk = 0x6F + int(key[1:])
+    elif key in SPECIAL_VK:
+        vk = SPECIAL_VK[key]
+    else:
+        raise ValueError(f"Noma'lum tugma {key!r} ({spec!r})")
+    return mods, vk
+
+
+def hotkey_to_combo(spec: str) -> str:
+    """'alt+`' -> 'Alt+`' (yozuvchidagi kombinatsiya nomi bilan bir xil format)."""
+    mods, vk = parse_hotkey(spec)
+    return combo_string(mods, vk_to_name(vk) or f"VK{vk:02X}")
+
+
+def hotkey_label(spec: str) -> str:
+    """Menyuda ko'rsatish uchun: 'alt+`' -> 'Alt+`'."""
+    try:
+        return hotkey_to_combo(spec)
+    except ValueError:
+        return spec
+
+
+def hotkey_to_pynput(spec: str) -> str:
+    """Windows bo'lmagan tizim uchun zaxira: 'alt+`' -> '<alt>+`'."""
+    mods, vk = parse_hotkey(spec)
+    names = {"Ctrl": "<ctrl>", "Alt": "<alt>", "Shift": "<shift>", "Win": "<cmd>"}
+    key = vk_to_name(vk) or ""
+    key = key.lower() if len(key) == 1 else f"<{key.lower()}>"
+    return "+".join([names[m] for m in MOD_ORDER if m in mods] + [key])
