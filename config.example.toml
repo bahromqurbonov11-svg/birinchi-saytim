@@ -4,7 +4,8 @@ text_flush_seconds = 2.0
 window_poll_seconds = 0.5
 voice_max_seconds = 120
 transcribe = false
-whisper_model = "base"
+whisper_model = "base"      # yoki lokal model papkasi
+whisper_language = ""       # "" = avtomatik; "uz", "ru", "en"
 
 [hotkeys]
 screenshot = "<ctrl>+<alt>+s"

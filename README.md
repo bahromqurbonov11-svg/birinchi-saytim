@@ -18,7 +18,18 @@ pip install -r requirements.txt
 ```bat
 python -m teach_by_doing            :: yozib olishni boshlash
 python -m teach_by_doing report sessions\2026-12-17_10-00-00   :: hisobotni qayta yaratish
+python -m teach_by_doing transcribe sessions\2026-12-17_10-00-00   :: ovozli izohlarni matnga aylantirish
 ```
+
+### Ovozli izohlarni matnga aylantirish (ixtiyoriy)
+
+```bat
+pip install faster-whisper
+```
+`config.toml` da `transcribe = true` qilsangiz, har sessiya oxirida avtomatik bajariladi.
+Matn `transcripts.json` ga yoziladi va `report.md` da har bir 🎙 izoh ostida chiqadi.
+Ovoz hech qayerga yuborilmaydi. Faqat model birinchi marta internetdan **yuklab olinadi**;
+to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning papkasini yozing.
 
 | Tugmalar      | Vazifasi |
 |---------------|----------|
@@ -54,7 +65,7 @@ Sozlash: `config.example.toml` ni `config.toml` ga nusxalang va o'zgartiring.
 - [x] 2. Hotkeylar (skrinshot, ovoz, belgi, pauza, chiqish)
 - [x] 3. Skrinshot va ovoz yozish
 - [x] 4. `report.md` yaratish
-- [ ] 5. Whisper (oflayn) transkripsiya — `transcripts.json` formati hisobotda allaqachon qo'llab-quvvatlanadi
+- [x] 5. Whisper (oflayn) transkripsiya — `faster-whisper`, CPU, int8
 - [ ] 6. InDesign / Word integratsiyasi
 - [ ] 7. Paketlash (.exe)
 
@@ -71,7 +82,9 @@ Sozlash: `config.example.toml` ni `config.toml` ga nusxalang va o'zgartiring.
 5. **Skrinshot** — barcha monitorlar bitta rasmda.
 6. Kutubxonalar: `pynput` (klaviatura/sichqoncha/hotkey), `uiautomation` (element nomlari, parol aniqlash),
    `mss` (skrinshot), `sounddevice`+`soundfile` (ovoz), `psutil` (jarayon nomi).
-7. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
+7. **Whisper** — `faster-whisper` tanlandi (CPU'da tez, PyTorch kerak emas). Standart model `base`;
+   o'zbek tili uchun `small` yoki `medium` aniqroq, lekin sekinroq. Til standart holatda avtomatik aniqlanadi.
+8. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
    Windows tomonidan bloklanishi mumkin.
 
 ## Testlar

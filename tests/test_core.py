@@ -98,3 +98,24 @@ def test_report_redacted_and_transcript(tmp_path):
     assert "matn saqlanmagan" in rep
     assert "bu yerda shrift" in rep
     assert "WINWORD.EXE" in rep
+
+
+def test_transcribe_session_writes_json_and_skips_done(tmp_path):
+    from teach_by_doing.transcribe import transcribe_session
+
+    s = Session(tmp_path, "s3")
+    for n in (1, 2):
+        (s.audio_dir / f"voice_00{n}.wav").write_bytes(b"x")
+    s.log("voice", file="audio/voice_001.wav", seconds=1.0)
+    s.close()
+    calls = []
+
+    def fake(p):
+        calls.append(p.name)
+        return f"matn {p.stem}"
+
+    res = transcribe_session(s.dir, fake, log=lambda m: None)
+    assert res["audio/voice_002.wav"] == "matn voice_002"
+    transcribe_session(s.dir, fake, log=lambda m: None)
+    assert calls == ["voice_001.wav", "voice_002.wav"]  # ikkinchi marta qayta qilinmadi
+    assert "matn voice_001" in build_report(s.dir)

@@ -27,7 +27,8 @@ class Config:
     audio_samplerate: int = 16000
     # Whisper (5-bosqich) — standart o'chiq
     transcribe: bool = False
-    whisper_model: str = "base"
+    whisper_model: str = "base"  # yoki lokal papka yo'li
+    whisper_language: str = ""  # "" = avtomatik aniqlash; masalan "uz", "ru", "en"
     # Bu so'zlar oyna sarlavhasida bo'lsa, matn yozilmaydi (parol menejerlari va h.k.)
     sensitive_title_words: list[str] = field(
         default_factory=lambda: ["password", "parol", "пароль", "keepass", "1password", "bitwarden", "login", "sign in"]
