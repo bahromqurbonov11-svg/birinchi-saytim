@@ -33,6 +33,8 @@ class Config:
     # Ovozli izoh: maksimal davomiylik (soniya) va chastota
     voice_max_seconds: int = 120
     audio_samplerate: int = 16000
+    # Word/InDesign bilan COM orqali ishlash (6-bosqich)
+    app_integration: bool = True
     # Whisper (5-bosqich) — standart o'chiq
     transcribe: bool = False
     whisper_model: str = "base"  # yoki lokal papka yo'li

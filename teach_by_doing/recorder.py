@@ -43,6 +43,7 @@ class Recorder:
         self._listeners: list = []
         self._hotkeys = None
         self._pid = os.getpid()
+        self.apps = None  # apps.AppMonitor (Word/InDesign); start() da yaratiladi
 
     # ---------- yordamchilar ----------
     def _ctx(self) -> dict:
@@ -76,11 +77,19 @@ class Recorder:
                     self._window = w
                     self.s.log("window", app=w.process, window=w.title)
                     # Bitta oyna ichida sarlavha o'zgarib, fayl nomi paydo bo'lsa — ehtimol fayl ochildi
-                    if prev and prev.hwnd == w.hwnd:
+                    if prev and prev.hwnd == w.hwnd and not self._com_app(w.process):
                         m = FILENAME_RE.search(w.title)
                         if m and m.group(1) not in prev.title:
                             self.s.log("file", action="opened?", file=m.group(1).strip(), app=w.process)
             time.sleep(self.cfg.window_poll_seconds)
+
+    def _com_app(self, process: str | None) -> bool:
+        """Bu dastur COM orqali aniq kuzatiladimi (Word/InDesign)?"""
+        return self.apps is not None and self.apps.handles(process)
+
+    def _ask_context(self) -> None:
+        if self.apps is not None:
+            self.apps.request()
 
     # ---------- sichqoncha ----------
     def on_click(self, x, y, button, pressed):
@@ -94,6 +103,7 @@ class Recorder:
                 el["name"] = "[parol maydoni]"
             data["element"] = el
         self.s.log("click", **data, **self._ctx())
+        self._ask_context()
 
     # ---------- klaviatura ----------
     def on_press(self, key):
@@ -114,14 +124,16 @@ class Recorder:
                 return
             self.text.flush("combo")
             self.s.log("hotkey", combo=combo, **self._ctx())
-            if combo in FILE_COMBOS:
+            if combo in FILE_COMBOS and not self._com_app(self._window.process if self._window else None):
                 self.s.log("file", action=FILE_COMBOS[combo], **self._ctx())
+            self._ask_context()
             return
         if name == "backspace":
             self.text.backspace()
         elif name in ("enter", "tab"):
             self.text.flush(name)
             self.s.log("key", key=name.capitalize(), **self._ctx())
+            self._ask_context()
         elif name == "space":
             self.text.add(" ")
         elif name is not None:
@@ -233,6 +245,16 @@ class Recorder:
         for spec, why in failed:
             self.s.log("error", where="hotkey", hotkey=spec, message=why)
 
+        if self.cfg.app_integration:
+            from .apps import AppMonitor
+
+            self.apps = AppMonitor(
+                self.s.log,
+                foreground=lambda: self._window.process if self._window else None,
+                paused=lambda: self.paused,
+            )
+            self.apps.start()
+
         self._listeners = [
             keyboard.Listener(on_press=self.on_press, on_release=self.on_release),
             mouse.Listener(on_click=self.on_click),
@@ -249,6 +271,8 @@ class Recorder:
             self._hotkeys.stop()
         for x in self._listeners:
             x.stop()
+        if self.apps is not None:
+            self.apps.stop()
         self.text.flush("quit")
         if self.voice.recording:
             res = self.voice.stop()

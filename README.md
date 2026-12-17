@@ -81,6 +81,18 @@ to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning pa
 - `screens/screen_NNN.png`, `audio/voice_NNN.wav`
 - `report.md` — xronologiya, dasturlar bo'yicha guruhlangan, muammo belgilari alohida ro'yxatda
 
+## Word va InDesign
+
+Word yoki InDesign oldinda bo'lsa, dastur ular bilan COM (rasmiy boshqaruv yo'li) orqali "gaplashadi":
+
+- **Fayllar aniq:** ochildi, yangi hujjat, saqlandi, boshqa nom bilan saqlandi, yopildi.
+- **Har bosish, tugma birikmasi va Enter dan keyin** — nima o'zgargani: tanlangan narsa (matn / rasm / ramka),
+  uslub (masalan *Sarlavha 1*), belgi va obyekt uslubi, shrift, o'lcham, sahifa. Faqat o'zgargani yoziladi.
+- Hisobotda alohida bo'lim: qaysi hujjatlar bilan ishlangan va qaysi uslublar ko'p ishlatilgan.
+- **Hujjat ichidagi matn o'qilmaydi** — faqat nomlar va sozlamalar.
+
+Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.toml` da `app_integration = false`.
+
 ## Maxfiylik
 
 - Fokusdagi element **parol maydoni** bo'lsa (UIA `IsPassword`), matn umuman saqlanmaydi —
@@ -98,7 +110,7 @@ to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning pa
 - [x] 4. `report.md` yaratish
 - [x] 5. Whisper (oflayn) transkripsiya — `faster-whisper`, CPU, int8
 - [x] 5½. Paneldagi belgi, kamyob tugmalar, hudud tanlab skrinshot
-- [ ] 6. InDesign / Word integratsiyasi
+- [x] 6. Word / InDesign integratsiyasi (COM): aniq fayl hodisalari, uslub, shrift, sahifa
 - [ ] 7. Paketlash (.exe)
 
 ## Qarorlar
@@ -120,13 +132,18 @@ to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning pa
 4. **Ovoz** — 16 kHz mono WAV, standart mikrofon. Ikkinchi bosishda yoki 120 s dan keyin to'xtaydi.
 5. **Skrinshot** — barcha monitorlar bitta rasmda.
 6. Kutubxonalar: `pynput` (klaviatura/sichqoncha), Windows `RegisterHotKey` (hotkeylar), `pystray` (belgi), `tkinter` (hudud tanlash), `uiautomation` (element nomlari, parol aniqlash),
-   `mss` (skrinshot), `sounddevice`+`soundfile` (ovoz), `psutil` (jarayon nomi).
+   `mss` (skrinshot), `sounddevice`+`soundfile` (ovoz), `psutil` (jarayon nomi), `pywin32` (Word/InDesign COM).
 7. **Ko'rinmaslik** — `pythonw` orqali konsolsiz ishlaydi; bildirishnoma faqat xato bo'lsa chiqadi
    (masalan tugma band bo'lsa yoki mikrofon ishlamasa). Dastur ikkinchi marta ishga tushmaydi (bitta belgi).
    Hudud tanlash oynasi paytidagi bosishlar va o'z oynalarimiz yozib olinmaydi.
 8. **Whisper** — `faster-whisper` tanlandi (CPU'da tez, PyTorch kerak emas). Standart model `base`;
    o'zbek tili uchun `small` yoki `medium` aniqroq, lekin sekinroq. Til standart holatda avtomatik aniqlanadi.
-9. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
+9. **Word/InDesign** — holat har 2 soniyada (fayllar) va har bosishdan 0.35 s keyin (uslub va h.k.) faqat
+   shu dastur oldinda bo'lganda so'raladi. Dastur band bo'lsa (dialog ochiq), so'rov jimgina o'tkazib yuboriladi.
+   Bu dasturlarda Ctrl+S va sarlavha bo'yicha taxminiy fayl hodisalari yozilmaydi — COM aniqrog'ini beradi.
+   InDesign: `InDesign.Application` orqali (versiyadan mustaqil); bir nechta versiya o'rnatilgan bo'lsa,
+   oxirgi ro'yxatdan o'tgani ishlatiladi.
+10. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
    Windows tomonidan bloklanishi mumkin.
 
 ## Testlar

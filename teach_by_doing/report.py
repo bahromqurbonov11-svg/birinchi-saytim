@@ -13,6 +13,29 @@ def _fmt_t(t: float) -> str:
     return f"{t // 60:02d}:{t % 60:02d}"
 
 
+FILE_ACTIONS = {
+    "opened": "ochildi", "new": "yangi hujjat yaratildi", "closed": "yopildi",
+    "saved": "saqlandi", "saved_as": "boshqa nom bilan saqlandi",
+    "save": "saqlash (Ctrl+S)", "save_as": "boshqa nom bilan saqlash (Ctrl+Shift+S)",
+    "open": "ochish oynasi (Ctrl+O)", "new_combo": "yangi (Ctrl+N)", "opened?": "ochilgan bo'lishi mumkin",
+}
+CONTEXT_LABELS = [
+    ("selection", "Tanlangan"), ("style", "Uslub"), ("char_style", "Belgi uslubi"),
+    ("object_style", "Obyekt uslubi"), ("font", "Shrift"), ("size", "O'lcham"), ("page", "Sahifa"),
+]
+
+
+def _describe_context(changes: dict) -> str:
+    parts = []
+    for key, label in CONTEXT_LABELS:
+        if key in changes:
+            v = changes[key]
+            if key == "size":
+                v = f"{v:g} pt" if isinstance(v, (int, float)) else v
+            parts.append(f"{label}: **{v}**")
+    return " · ".join(parts)
+
+
 def _describe(e: dict) -> str | None:
     ty = e.get("type")
     if ty == "window":
@@ -33,7 +56,16 @@ def _describe(e: dict) -> str | None:
         return f"Tugma: `{e.get('key')}`"
     if ty == "file":
         f = f" `{e['file']}`" if e.get("file") else ""
-        return f"Fayl: {e.get('action')}{f}"
+        action = e.get("action", "")
+        if action == "new" and e.get("source") != "com":
+            action = "new_combo"
+        extra = f" (avvalgi nomi `{e['from']}`)" if e.get("from") else ""
+        return f"📄 Fayl{f}: {FILE_ACTIONS.get(action, action)}{extra}"
+    if ty == "documents":
+        return f"📂 {e.get('app')} da ochiq hujjatlar: " + ", ".join(f"`{x}`" for x in e.get("files", []))
+    if ty == "context":
+        text = _describe_context(e.get("changes") or {})
+        return f"🎨 {text}" if text else None
     if ty == "screenshot":
         return f"📷 Skrinshot:\n\n   ![{e['file']}]({e['file']})"
     if ty == "voice":
@@ -92,6 +124,32 @@ def build_report(session_dir: Path) -> str:
     if apps:
         out.append("- Dasturlar: " + ", ".join(f"{a} ({n})" for a, n in apps.most_common()))
     out.append("")
+
+    docs: list[str] = []
+    for e in events:
+        ty = e.get("type")
+        if ty == "file" and e.get("source") == "com":
+            names = [e.get("file")]
+        elif ty == "documents":
+            names = e.get("files", [])
+        elif ty == "context":
+            names = [e.get("doc")]
+        else:
+            names = []
+        for n in names:
+            if n and n not in docs:
+                docs.append(n)
+    styles = Counter(
+        f"{e.get('app')}: {e['changes']['style']}" for e in events
+        if e.get("type") == "context" and "style" in (e.get("changes") or {})
+    )
+    if docs or styles:
+        out.append("## Hujjatlar va uslublar\n")
+        if docs:
+            out.append("- Hujjatlar: " + ", ".join(f"`{d}`" for d in docs))
+        if styles:
+            out.append("- Ko'p ishlatilgan uslublar: " + ", ".join(f"{k} ({n})" for k, n in styles.most_common(10)))
+        out.append("")
 
     markers = [e for e in events if e.get("type") == "marker"]
     if markers:

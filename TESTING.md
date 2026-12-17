@@ -37,3 +37,16 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] Qayta ishga tushirilsa, tayyor izohlar qayta ishlanmaydi
 - [ ] `config.toml` da `transcribe = true` -> sessiya oxirida avtomatik
 - [ ] O'zbekcha gapirib ko'ring: `base` yetarlimi yoki `small` kerakmi? (natijani shu yerga yozing)
+
+## 6-bosqich — Word va InDesign
+- [ ] Word'da mavjud hujjatni oching -> hisobotda `📂 ... ochiq hujjatlar` yoki `📄 ... ochildi`
+- [ ] Yangi hujjat (Ctrl+N) -> `yangi hujjat yaratildi`; uni nom berib saqlang -> `boshqa nom bilan saqlandi (avvalgi nomi Document1)`
+- [ ] Matnni o'zgartirib Ctrl+S -> `saqlandi` (bitta marta, takrorlanmasin)
+- [ ] Sarlavha uslubini tanlang -> `🎨 Uslub: **Sarlavha 1**`; Enter -> uslub `Oddiy` ga qaytgani ko'rinadi
+- [ ] Rasmni bosing -> `Tanlangan: **rasm**`
+- [ ] Word'da dialog ochiq turganda (masalan Shrift oynasi) dastur qotmaydi
+- [ ] InDesign: matn ramkasi ichini bosing -> paragraf uslubi, shrift, o'lcham, sahifa raqami
+- [ ] InDesign: rasm ramkasini tanlang -> `obyekt`, obyekt uslubi; bir nechtasini -> `N ta obyekt`
+- [ ] InDesign: saqlash / yangi hujjat / yopish hodisalari
+- [ ] Hisobotda "Hujjatlar va uslublar" bo'limi to'g'ri
+- [ ] **Maxfiylik:** hisobotda hujjat ichidagi matn YO'Q (faqat o'zingiz yozgan `type` hodisalari)
