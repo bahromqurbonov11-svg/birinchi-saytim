@@ -1,0 +1,118 @@
+"""events.jsonl -> report.md (AI o'qib, o'rganishi uchun)."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+
+from .events import read_events
+
+
+def _fmt_t(t: float) -> str:
+    t = int(t)
+    return f"{t // 60:02d}:{t % 60:02d}"
+
+
+def _describe(e: dict) -> str | None:
+    ty = e.get("type")
+    if ty == "window":
+        return None  # sarlavha sifatida chiqariladi
+    if ty == "click":
+        el = e.get("element") or {}
+        what = el.get("name") or "(nomsiz)"
+        ctl = el.get("control", "")
+        btn = "" if e.get("button") == "left" else f" [{e.get('button')}]"
+        return f"Bosildi{btn}: **{what}** {('(' + ctl + ')') if ctl else ''}".rstrip()
+    if ty == "type":
+        if e.get("redacted"):
+            return "Yozildi: `[maxfiy maydon — matn saqlanmagan]`"
+        return f"Yozildi: `{e.get('text', '')}`"
+    if ty == "hotkey":
+        return f"Tugmalar: `{e.get('combo')}`"
+    if ty == "key":
+        return f"Tugma: `{e.get('key')}`"
+    if ty == "file":
+        f = f" `{e['file']}`" if e.get("file") else ""
+        return f"Fayl: {e.get('action')}{f}"
+    if ty == "screenshot":
+        return f"📷 Skrinshot:\n\n   ![{e['file']}]({e['file']})"
+    if ty == "voice":
+        text = e.get("transcript")
+        line = f"🎙 Ovozli izoh ({e.get('seconds', '?')} s): [{e['file']}]({e['file']})"
+        if text:
+            line += f"\n\n   > {text}"
+        return line
+    if ty == "marker":
+        return f"⚠️ **MUAMMO BELGISI #{e.get('n')}** — foydalanuvchi bu yerda qiynaldi"
+    if ty == "pause":
+        return "⏸ Pauza (bu oraliq yozilmagan)"
+    if ty == "resume":
+        return "▶ Davom etdi"
+    if ty == "error":
+        return f"(xato: {e.get('where')}: {e.get('message')})"
+    return None
+
+
+def _load_transcripts(session_dir: Path) -> dict[str, str]:
+    p = session_dir / "transcripts.json"
+    if p.exists():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
+def build_report(session_dir: Path) -> str:
+    session_dir = Path(session_dir)
+    events = read_events(session_dir / "events.jsonl")
+    transcripts = _load_transcripts(session_dir)
+    for e in events:
+        if e.get("type") == "voice" and e.get("file") in transcripts:
+            e["transcript"] = transcripts[e["file"]]
+
+    duration = events[-1]["t"] if events else 0
+    counts = Counter(e["type"] for e in events)
+    apps = Counter(e.get("app") for e in events if e.get("type") == "window" and e.get("app"))
+    start = events[0]["ts"] if events else "?"
+
+    out: list[str] = []
+    out.append(f"# Ish sessiyasi hisoboti — {session_dir.name}\n")
+    out.append("> **AI uchun ko'rsatma:** Bu — foydalanuvchining kompyuterdagi haqiqiy ish jarayoni yozuvi. "
+               "Uning qanday ishlashini, qaysi dasturlar va tugmalardan foydalanishini o'rganing. "
+               "⚠️ belgilari — foydalanuvchi qiynalgan joylar: u yerda yordam/avtomatlashtirish taklif qiling. "
+               "🎙 izohlar — foydalanuvchining o'z tushuntirishi, ularga alohida e'tibor bering.\n")
+    out.append("## Umumiy ma'lumot\n")
+    out.append(f"- Boshlangan: {start}")
+    out.append(f"- Davomiyligi: {_fmt_t(duration)}")
+    out.append(f"- Bosishlar: {counts['click']}, matn bloklari: {counts['type']}, "
+               f"tugma kombinatsiyalari: {counts['hotkey']}")
+    out.append(f"- Skrinshotlar: {counts['screenshot']}, ovozli izohlar: {counts['voice']}, "
+               f"muammo belgilari: {counts['marker']}")
+    if apps:
+        out.append("- Dasturlar: " + ", ".join(f"{a} ({n})" for a, n in apps.most_common()))
+    out.append("")
+
+    markers = [e for e in events if e.get("type") == "marker"]
+    if markers:
+        out.append("## ⚠️ Muammo belgilari (qisqacha)\n")
+        for m in markers:
+            out.append(f"- #{m.get('n')} — {_fmt_t(m['t'])}, {m.get('app', '?')}: {m.get('window', '')}")
+        out.append("")
+
+    out.append("## Xronologiya\n")
+    for e in events:
+        if e.get("type") == "window":
+            out.append(f"\n### [{_fmt_t(e['t'])}] {e.get('app', '?')} — {e.get('window', '')}\n")
+            continue
+        d = _describe(e)
+        if d:
+            out.append(f"- `{_fmt_t(e['t'])}` {d}")
+    out.append("")
+    return "\n".join(out)
+
+
+def write_report(session_dir: Path) -> Path:
+    path = Path(session_dir) / "report.md"
+    path.write_text(build_report(session_dir), encoding="utf-8")
+    return path

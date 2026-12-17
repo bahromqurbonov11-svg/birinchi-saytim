@@ -1,0 +1,12 @@
+# Sessiya yozuvlari — shaxsiy ma'lumot, hech qachon repoga tushmasin
+sessions/
+config.toml
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/

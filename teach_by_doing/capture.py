@@ -1,0 +1,74 @@
+"""Skrinshot (mss) va ovozli izoh (sounddevice + soundfile)."""
+from __future__ import annotations
+
+import threading
+import time
+from pathlib import Path
+
+
+def take_screenshot(path: Path) -> Path:
+    import mss
+    import mss.tools
+
+    with mss.mss() as sct:
+        shot = sct.grab(sct.monitors[0])  # barcha monitorlar birga
+        mss.tools.to_png(shot.rgb, shot.size, output=str(path))
+    return path
+
+
+class VoiceRecorder:
+    """Ctrl+Alt+V: birinchi bosish — boshlash, ikkinchisi — to'xtatish."""
+
+    def __init__(self, samplerate: int = 16000, max_seconds: int = 120):
+        self.samplerate = samplerate
+        self.max_seconds = max_seconds
+        self._stream = None
+        self._file = None
+        self._path: Path | None = None
+        self._started = 0.0
+        self._lock = threading.Lock()
+        self._timer: threading.Timer | None = None
+        self.on_auto_stop = None  # callback(path, seconds)
+
+    @property
+    def recording(self) -> bool:
+        return self._stream is not None
+
+    def start(self, path: Path) -> None:
+        import sounddevice as sd
+        import soundfile as sf
+
+        with self._lock:
+            if self._stream is not None:
+                return
+            self._path = path
+            self._file = sf.SoundFile(str(path), mode="w", samplerate=self.samplerate, channels=1)
+
+            def cb(indata, frames, t, status):  # noqa: ARG001
+                if self._file is not None:
+                    self._file.write(indata.copy())
+
+            self._stream = sd.InputStream(samplerate=self.samplerate, channels=1, callback=cb)
+            self._stream.start()
+            self._started = time.time()
+            self._timer = threading.Timer(self.max_seconds, self._auto_stop)
+            self._timer.daemon = True
+            self._timer.start()
+
+    def _auto_stop(self) -> None:
+        result = self.stop()
+        if result and self.on_auto_stop:
+            self.on_auto_stop(*result)
+
+    def stop(self) -> tuple[Path, float] | None:
+        with self._lock:
+            if self._stream is None:
+                return None
+            if self._timer:
+                self._timer.cancel()
+            self._stream.stop()
+            self._stream.close()
+            self._file.close()
+            path, secs = self._path, round(time.time() - self._started, 1)
+            self._stream = self._file = self._path = None
+            return path, secs

@@ -1,0 +1,7 @@
+pynput>=1.7
+mss>=9.0
+sounddevice>=0.4
+soundfile>=0.12
+numpy>=1.26
+psutil>=5.9
+uiautomation>=2.0.18; sys_platform == "win32"

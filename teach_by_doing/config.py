@@ -1,0 +1,54 @@
+"""Sozlamalar: config.toml (ixtiyoriy) + standart qiymatlar."""
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field, fields
+from pathlib import Path
+
+
+@dataclass
+class Hotkeys:
+    screenshot: str = "<ctrl>+<alt>+s"
+    voice: str = "<ctrl>+<alt>+v"
+    marker: str = "<ctrl>+<alt>+m"
+    pause: str = "<ctrl>+<alt>+p"
+    quit: str = "<ctrl>+<alt>+q"
+
+
+@dataclass
+class Config:
+    sessions_dir: Path = Path("sessions")
+    # Matnni bitta "type" hodisasiga yig'ish uchun pauza (soniya)
+    text_flush_seconds: float = 2.0
+    # Aktiv oynani tekshirish oralig'i (soniya)
+    window_poll_seconds: float = 0.5
+    # Ovozli izoh: maksimal davomiylik (soniya) va chastota
+    voice_max_seconds: int = 120
+    audio_samplerate: int = 16000
+    # Whisper (5-bosqich) — standart o'chiq
+    transcribe: bool = False
+    whisper_model: str = "base"
+    # Bu so'zlar oyna sarlavhasida bo'lsa, matn yozilmaydi (parol menejerlari va h.k.)
+    sensitive_title_words: list[str] = field(
+        default_factory=lambda: ["password", "parol", "пароль", "keepass", "1password", "bitwarden", "login", "sign in"]
+    )
+    hotkeys: Hotkeys = field(default_factory=Hotkeys)
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> "Config":
+        cfg = cls()
+        path = path or Path("config.toml")
+        if not path.exists():
+            return cfg
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        names = {f.name for f in fields(cls)}
+        for key, value in data.items():
+            if key == "hotkeys" and isinstance(value, dict):
+                for hk, hv in value.items():
+                    if hasattr(cfg.hotkeys, hk):
+                        setattr(cfg.hotkeys, hk, str(hv))
+            elif key == "sessions_dir":
+                cfg.sessions_dir = Path(value)
+            elif key in names:
+                setattr(cfg, key, value)
+        return cfg

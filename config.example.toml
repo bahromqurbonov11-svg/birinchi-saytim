@@ -1,0 +1,14 @@
+# Nusxa oling: config.toml (u .gitignore da)
+sessions_dir = "sessions"
+text_flush_seconds = 2.0
+window_poll_seconds = 0.5
+voice_max_seconds = 120
+transcribe = false
+whisper_model = "base"
+
+[hotkeys]
+screenshot = "<ctrl>+<alt>+s"
+voice = "<ctrl>+<alt>+v"
+marker = "<ctrl>+<alt>+m"
+pause = "<ctrl>+<alt>+p"
+quit = "<ctrl>+<alt>+q"
