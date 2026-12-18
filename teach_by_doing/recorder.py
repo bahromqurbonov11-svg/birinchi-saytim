@@ -100,6 +100,8 @@ class Recorder:
         el = winapi.element_at(int(x), int(y))
         data = {"x": int(x), "y": int(y), "button": getattr(button, "name", str(button))}
         if el:
+            if el.pop("pid", 0) == self._pid or (el.get("name") or "").startswith("teach-by-doing"):
+                return  # o'zimizning belgi va menyu
             if el.pop("is_password", False):
                 el["name"] = "[parol maydoni]"
             data["element"] = el

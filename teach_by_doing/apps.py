@@ -60,22 +60,48 @@ def _short(full: str) -> str:
 
 
 # ---------------------------------------------------------------- adapterlar
+class AppNotFound(RuntimeError):
+    """Dasturga COM orqali ulanib bo'lmadi (band emas — umuman topilmadi)."""
+
+
 class Adapter:
     name = ""
     processes: set[str] = set()
     progids: tuple[str, ...] = ()
+    # Ishlab turgan nusxaga Dispatch orqali ulanish mumkinmi (ROT da ro'yxatdan o'tmaydigan dasturlar)
+    allow_dispatch = False
 
-    def __init__(self, get_app: Callable[[str], Any] | None = None):
+    def __init__(self, get_app: Callable[[str], Any] | None = None,
+                 dispatch: Callable[[str], Any] | None = None):
         self._get_app = get_app or _get_active_object
+        if dispatch is None and get_app is None and self.allow_dispatch:
+            dispatch = _dispatch
+        self._dispatch = dispatch
+        self._cached = None
 
     def app(self):
-        last = None
+        if self._cached is not None:
+            try:
+                _ = self._cached.Name  # hali tirikmi?
+                return self._cached
+            except Exception:  # noqa: BLE001
+                self._cached = None
+        errors = []
         for pid in self.progids:
             try:
                 return self._get_app(pid)
             except Exception as e:  # noqa: BLE001
-                last = e
-        raise RuntimeError(f"{self.name} topilmadi: {last}")
+                errors.append(f"{pid}: {e}")
+        if self._dispatch is not None:
+            # Faqat dastur oldingi oynada (ya'ni ishlab turgan) bo'lganda chaqiriladi —
+            # Dispatch shu nusxaga ulanadi, yangisini ochmaydi.
+            for pid in self.progids:
+                try:
+                    self._cached = self._dispatch(pid)
+                    return self._cached
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"Dispatch {pid}: {e}")
+        raise AppNotFound(f"{self.name} topilmadi: " + "; ".join(errors)[:500])
 
     def documents(self) -> dict[str, dict]:
         """{to'liq_nom: {"name": qisqa, "saved": bool}}"""
@@ -119,7 +145,10 @@ class WordAdapter(Adapter):
 class InDesignAdapter(Adapter):
     name = "InDesign"
     processes = {"indesign.exe"}
-    progids = ("InDesign.Application",)
+    # InDesign "Running Object Table" da ko'pincha yo'q — shuning uchun Dispatch ham sinaladi
+    progids = ("InDesign.Application", "InDesign.Application.2026", "InDesign.Application.2025",
+               "InDesign.Application.2024")
+    allow_dispatch = True
 
     def documents(self) -> dict[str, dict]:
         app = self.app()
@@ -168,6 +197,12 @@ def _get_active_object(progid: str):  # pragma: no cover - faqat Windowsda
     return win32com.client.GetActiveObject(progid)
 
 
+def _dispatch(progid: str):  # pragma: no cover - faqat Windowsda
+    import win32com.client
+
+    return win32com.client.Dispatch(progid)
+
+
 # ---------------------------------------------------------------- farqlar (toza funksiya)
 def diff_documents(prev: dict[str, dict], cur: dict[str, dict]) -> list[dict]:
     """Ikki holat orasidagi fayl hodisalari."""
@@ -210,6 +245,7 @@ class AppMonitor:
         self._q: queue.Queue = queue.Queue()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._reported: set[str] = set()  # ulanish xatosi bir marta yoziladi
 
     def handles(self, process: str | None) -> bool:
         return bool(process) and process.lower() in self.by_process
@@ -233,7 +269,12 @@ class AppMonitor:
     def _check_docs(self, ad: Adapter) -> None:
         try:
             docs = ad.documents()
-        except Exception:  # noqa: BLE001 - dastur band (dialog ochiq) yoki COM ishlamadi
+        except AppNotFound as e:
+            if ad.name not in self._reported:  # keyingi safar tahlil qilish uchun
+                self._reported.add(ad.name)
+                self.log("error", where=f"{ad.name} COM", message=str(e))
+            return
+        except Exception:  # noqa: BLE001 - dastur band (dialog ochiq)
             return
         prev = self._docs.get(ad.name)
         self._docs[ad.name] = docs

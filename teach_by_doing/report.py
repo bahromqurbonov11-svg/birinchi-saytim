@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -34,6 +35,22 @@ def _describe_context(changes: dict) -> str:
                 v = f"{v:g} pt" if isinstance(v, (int, float)) else v
             parts.append(f"{label}: **{v}**")
     return " · ".join(parts)
+
+
+ZOOM_RE = re.compile(r"\s*@\s*(\d+(?:[.,]\d+)?%)")
+DOUBLE_CLICK_SECONDS = 0.6
+
+
+def _own_click(e: dict) -> bool:
+    """Eski sessiyalarda yozilib qolgan o'zimizning belgi/menyu bosishlari."""
+    return e.get("type") == "click" and ((e.get("element") or {}).get("name") or "").startswith("teach-by-doing")
+
+
+def _window_title(e: dict) -> str:
+    title = e.get("window", "")
+    if not title and (e.get("app") or "").lower() == "explorer.exe":
+        return "(vazifalar paneli / ish stoli)"
+    return title
 
 
 def _fmt_dur(seconds) -> str:
@@ -196,17 +213,44 @@ def build_report(session_dir: Path) -> str:
 
     out.append("## Xronologiya\n")
     in_problem = False
+    last_win: tuple | None = None  # (app, sarlavha masshtabsiz)
+    last_click: dict | None = None
     for e in events:
         ty = e.get("type")
+        prefix = "🔸 " if in_problem else ""
         if ty == "window":
+            title = _window_title(e)
+            key = (e.get("app"), ZOOM_RE.sub("", title))
+            zoom = ZOOM_RE.search(title)
+            if key == last_win and zoom:
+                # faqat masshtab o'zgardi — yangi bo'lim emas, bitta qator
+                line = f"- `{_fmt_t(e['t'])}` {prefix}🔍 Masshtab: {zoom.group(1)}"
+                if out and "🔍 Masshtab:" in out[-1]:
+                    out[-1] = line  # ketma-ket o'zgarishlardan faqat oxirgisi
+                else:
+                    out.append(line)
+                continue
+            last_win, last_click = key, None
             mark = " 🔸" if in_problem else ""
-            out.append(f"\n### [{_fmt_t(e['t'])}]{mark} {e.get('app', '?')} — {e.get('window', '')}\n")
+            out.append(f"\n### [{_fmt_t(e['t'])}]{mark} {e.get('app', '?')} — {title}\n")
+            continue
+        if _own_click(e):
             continue
         if ty == "problem_end":
             in_problem = False
+        if ty == "click":
+            prev = last_click
+            last_click = e
+            if (prev is not None and e["t"] - prev["t"] <= DOUBLE_CLICK_SECONDS
+                    and prev.get("element") == e.get("element") and prev.get("button") == e.get("button")
+                    and out and out[-1].startswith(f"- `{_fmt_t(prev['t'])}`") and "Bosildi" in out[-1]):
+                out[-1] = out[-1].replace("Bosildi", "2× bosildi", 1)
+                last_click = None
+                continue
+        else:
+            last_click = None
         d = _describe(e)
         if d:
-            prefix = "🔸 " if in_problem else ""
             out.append(f"- `{_fmt_t(e['t'])}` {prefix}{d}")
         if ty == "problem_start":
             in_problem = True

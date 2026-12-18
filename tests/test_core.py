@@ -1,4 +1,5 @@
 import json
+import types
 
 from teach_by_doing.config import Config
 from teach_by_doing.events import Session, read_events
@@ -257,3 +258,38 @@ def test_printscreen_not_logged_as_text(tmp_path, monkeypatch):
     r.on_press(K(name="print_screen", vk=0x2C))
     s.close()
     assert read_events(s.events_path) == []
+
+
+def test_report_collapses_zoom_double_clicks_and_own_clicks(tmp_path):
+    s = Session(tmp_path, "z")
+    s.log("window", app="InDesign.exe", window="kitob.indd @ 75% [Просмотр наложения]")
+    s.log("window", app="InDesign.exe", window="kitob.indd @ 200% [Просмотр наложения]")
+    s.log("window", app="InDesign.exe", window="kitob.indd @ 125% [Просмотр наложения]")
+    el = {"name": "Pdflar", "control": "ListItemControl"}
+    s.log("click", button="left", element=el)
+    s.log("click", button="left", element=el)
+    s.log("click", button="right", element={"name": "teach-by-doing — yozilmoqda", "control": "ButtonControl"})
+    s.log("window", app="explorer.exe", window="")
+    s.close()
+    rep = build_report(s.dir)
+    assert rep.count("### [") == 2  # masshtab yangi bo'lim ochmaydi
+    assert "🔍 Masshtab: 125%" in rep and "200%" not in rep
+    assert "2× bosildi: **Pdflar**" in rep and rep.count("Pdflar") == 1
+    assert "teach-by-doing — yozilmoqda" not in rep
+    assert "(vazifalar paneli / ish stoli)" in rep
+
+
+def test_own_tray_clicks_not_logged(tmp_path, monkeypatch):
+    import os
+
+    s = Session(tmp_path, "own")
+    r = Recorder(Config(), s)
+    monkeypatch.setattr("teach_by_doing.winapi.element_at",
+                        lambda x, y: {"name": "Tugatish va hisobot", "control": "MenuItemControl", "pid": os.getpid()})
+    r.on_click(1, 1, types.SimpleNamespace(name="left"), True)
+    monkeypatch.setattr("teach_by_doing.winapi.element_at",
+                        lambda x, y: {"name": "OK", "control": "ButtonControl", "pid": 1})
+    r.on_click(1, 1, types.SimpleNamespace(name="left"), True)
+    s.close()
+    ev = read_events(s.events_path)
+    assert len(ev) == 1 and ev[0]["element"] == {"name": "OK", "control": "ButtonControl"}

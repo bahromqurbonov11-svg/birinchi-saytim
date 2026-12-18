@@ -53,6 +53,9 @@ def active_window() -> WindowInfo | None:
     return WindowInfo(hwnd=int(hwnd), title=buf.value, process=proc, pid=int(pid.value))
 
 
+ITEM_CONTROLS = ("ListItemControl", "DataItemControl", "TreeItemControl")
+
+
 def element_at(x: int, y: int) -> dict | None:
     """Sichqoncha bosilgan joydagi UI elementi (nomi, turi)."""
     if auto is None:
@@ -62,11 +65,21 @@ def element_at(x: int, y: int) -> dict | None:
             el = auto.ControlFromPoint(x, y)
             if el is None:
                 return None
+            name, control = el.Name or "", el.ControlTypeName
+            # Explorer jadvalida "Имя" (ustun) o'rniga fayl nomini olamiz
+            if control in ("EditControl", "TextControl", "ImageControl"):
+                try:
+                    parent = el.GetParentControl()
+                    if parent is not None and parent.ControlTypeName in ITEM_CONTROLS and parent.Name:
+                        name, control = parent.Name, parent.ControlTypeName
+                except Exception:  # noqa: BLE001
+                    pass
             return {
-                "name": (el.Name or "")[:200],
-                "control": el.ControlTypeName,
+                "name": name[:200],
+                "control": control,
                 "automation_id": el.AutomationId or "",
                 "is_password": bool(getattr(el, "IsPassword", False)),
+                "pid": int(getattr(el, "ProcessId", 0) or 0),
             }
     except Exception:  # noqa: BLE001
         return None

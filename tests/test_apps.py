@@ -1,3 +1,4 @@
+import types
 """6-bosqich: Word/InDesign adapterlari soxta COM obyektlar bilan."""
 from teach_by_doing.apps import AppMonitor, InDesignAdapter, WordAdapter, diff_context, diff_documents
 from teach_by_doing.config import Config
@@ -195,3 +196,30 @@ def test_recorder_skips_guess_when_com_handles_app(tmp_path, monkeypatch):
     types = [e["type"] for e in read_events(s.events_path)]
     assert types == ["hotkey"]  # taxminiy "file" yo'q — COM aniq aytadi
     assert not r.apps._q.empty()  # holat so'raldi
+
+
+def test_indesign_dispatch_fallback_and_error_logged_once(tmp_path):
+    from teach_by_doing.apps import AppNotFound, InDesignAdapter
+
+    def no_rot(progid):
+        raise OSError("Operation unavailable")
+
+    app = types.SimpleNamespace(Name="Adobe InDesign", Documents=[])
+    ad = InDesignAdapter(get_app=no_rot, dispatch=lambda p: app)
+    assert ad.app() is app  # ROT da yo'q, lekin Dispatch ulandi
+
+    s = Session(tmp_path, "e")
+    dead = InDesignAdapter(get_app=no_rot)  # testda dispatch yo'q
+    mon = AppMonitor(s.log, foreground=lambda: "InDesign.exe", adapters=[dead])
+    mon.step(True)
+    mon.step(True)
+    s.close()
+    ev = read_events(s.events_path)
+    assert [e["type"] for e in ev] == ["error"]
+    assert "InDesign" in ev[0]["where"] and "Operation unavailable" in ev[0]["message"]
+    try:
+        dead.app()
+    except AppNotFound:
+        pass
+    else:
+        raise AssertionError
