@@ -43,10 +43,12 @@ def _finish(cfg: Config, session) -> Path:
 def _failed_text(failed) -> str:
     names = ", ".join(hotkey_label(spec) for spec, _ in failed)
     text = f"Bu tugmalar band: {names}. Menyudan ishlatish mumkin; config.toml da boshqasini tanlang."
+    if any(hotkey_label(spec) == "`" for spec, _ in failed):
+        text += " ` ni boshqa dastur (masalan Punto Switcher) egallagan bo'lishi mumkin — config.toml da marker = \"ctrl+alt+`\" qiling."
     if any(hotkey_label(spec) == "PrintScreen" for spec, _ in failed):
         text += (" PrintScreen uchun: Sozlamalar → Maxsus imkoniyatlar → Klaviatura → "
                  "\"Ekran tasvirini ochish uchun Print Screen tugmasidan foydalaning\" ni o'chiring"
-                 " (yoki Lightshot/Greenshot kabi dasturni yoping). Hozircha Alt+` ishlaydi.")
+                 " (yoki Lightshot/Greenshot kabi dasturni yoping). Hozircha Ctrl+` ishlaydi.")
     return text
 
 

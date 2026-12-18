@@ -14,11 +14,13 @@ COLORS = {
     "recording": (52, 199, 89),
     "paused": (142, 142, 147),
     "voice": (255, 59, 48),
+    "problem": (255, 149, 0),
 }
 TITLES = {
     "recording": "teach-by-doing — yozilmoqda",
     "paused": "teach-by-doing — pauza",
     "voice": "teach-by-doing — ovoz yozilmoqda",
+    "problem": "teach-by-doing — muammo ustida ishlanmoqda",
 }
 
 
@@ -52,7 +54,8 @@ class Tray:
             Item("Skrinshot (butun ekran)", lambda: self.r.screenshot(region=False)),
             Item(lambda _: label("Ovozni to'xtatish" if self.r.voice.recording else "Ovozli izoh", hk.voice),
                  lambda: self.r.toggle_voice()),
-            Item(label("Muammo belgisi", hk.marker), lambda: self.r.marker()),
+            Item(lambda _: label("Muammo: tugatdim" if self.r.problem else "Muammo: boshladim", hk.marker),
+                 lambda: self.r.marker()),
             Menu.SEPARATOR,
             Item("Pauza", lambda: self.r.toggle_pause(), checked=lambda _: self.r.paused),
             Item("Sessiya papkasini ochish", lambda: self._open_folder()),
@@ -64,7 +67,9 @@ class Tray:
     def state(self) -> str:
         if self.r.voice.recording:
             return "voice"
-        return "paused" if self.r.paused else "recording"
+        if self.r.paused:
+            return "paused"
+        return "problem" if self.r.problem else "recording"
 
     def refresh(self) -> None:
         st = self.state()

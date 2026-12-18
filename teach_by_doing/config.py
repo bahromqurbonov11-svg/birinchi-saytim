@@ -26,9 +26,10 @@ class Hotkeys:
     Bo'sh qator = o'chirilgan. Format: "alt+`", "ctrl+shift+f9", "ctrl+alt+`".
     Bitta amalga bir nechta birikma vergul bilan: "printscreen, alt+`".
     """
-    screenshot: str = "printscreen, alt+`"   # hudud tanlab skrinshot (Alt+` — zaxira)
-    voice: str = "ctrl+`"       # ovozli izoh: boshlash / to'xtatish
-    marker: str = "ctrl+alt+`"  # "shu yerda qiynaldim" (Win+` ni Windows band qilgan)
+    screenshot: str = "ctrl+`"  # hudud tanlab skrinshot
+    voice: str = "alt+`"        # ovozli izoh: boshlash / to'xtatish
+    marker: str = "`"           # muammo: 1-bosish — boshladim, 2-bosish — tugatdim
+    # Eslatma: yolg'iz ` band qilinadi — rus tartibida kichik "ё" yozilmaydi (Shift+Ё ishlaydi).
     pause: str = ""             # standart: faqat paneldagi belgi menyusidan
     quit: str = ""              # standart: faqat paneldagi belgi menyusidan
 

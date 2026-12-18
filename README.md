@@ -48,41 +48,45 @@ soat yonida kichik belgi paydo bo'ladi (Wi-Fi, ovoz belgilari qatorida):
 | 🟢 yashil nuqta | yozib olinmoqda |
 | ⚪ kulrang nuqta | pauza |
 | 🔴 qizil nuqta | ovozli izoh yozilmoqda |
+| 🟠 to'q sariq nuqta | muammo ustida ishlanmoqda (` bilan tugating) |
 
-Belgini bossangiz, menyu chiqadi: skrinshot, ovozli izoh, muammo belgisi, pauza, sessiya papkasi,
+Belgini bossangiz, menyu chiqadi: skrinshot, ovozli izoh, muammo boshlash/tugatish, pauza, sessiya papkasi,
 **Tugatish va hisobot**. Windows belgini `^` ichiga yashirsa, uni sudrab panelga chiqarib qo'ying.
 
 ### Tugmalar
 
-Skrinshot — **PrintScreen**. Qolganlari (va skrinshot zaxirasi) **bitta tugmada** — Esc ostidagi
-`` ` `` (rus tartibida **Ё**), faqat oldidagisi har xil:
+Hammasi **bitta tugmada** — Esc ostidagi `` ` `` (rus tartibida **Ё**):
 
 | Tugmalar | Vazifasi |
 |----------|----------|
-| **PrintScreen** (yoki **Alt + `**) | Skrinshot — hududni sichqoncha bilan belgilaysiz |
-| **Ctrl + `**  | Ovozli izoh: boshlash / to'xtatish |
-| **Ctrl + Alt + `** | "Shu yerda qiynaldim" belgisi |
+| **Ctrl + `** | Skrinshot — hududni sichqoncha bilan belgilaysiz |
+| **Alt + `**  | Ovozli izoh: boshlash / to'xtatish |
+| **`** (yolg'iz) | **Muammo**: ishni boshlashdan oldin bir marta — belgi 🟠 to'q sariq bo'ladi; muammo hal bo'lgach yana bir marta — yashilga qaytadi |
 
-Win + ` ham sinab ko'rilgan, lekin uni Windows o'zi band qilgan (GitHub'dagi Windows sinovi ko'rsatdi),
-shuning uchun muammo belgisi uchun Ctrl + Alt + ` tanlandi.
+Muammo ochiq turgan vaqtdagi barcha harakatlar (bosishlar, qidiruv, oynalar) hisobotda 🔸 bilan
+belgilanadi va qancha vaqt ketgani yoziladi — AI aynan shu qismni o'rganib, tezroq yo'lni taklif qiladi.
+Tugatish esdan chiqsa, sessiya oxirida "yakunlanmadi" deb yoziladi.
 
-Nega aynan shular: Word, InDesign, Photoshop, brauzer va Windowsning o'zi bu birikmalarni ishlatmaydi.
-Bundan tashqari dastur ularni Windowsda **band qilib qo'yadi** — ular boshqa dasturga umuman yetib bormaydi.
-Agar biror dastur birikmani allaqachon egallagan bo'lsa, ishga tushganda bildirishnoma chiqadi
-va `config.toml` da boshqasini tanlash mumkin (masalan `"ctrl+shift+f9"`). Menyu doim ishlaydi.
+**Diqqat — yolg'iz `` ` `` haqida.** Dastur ishlab turganda bu tugma faqat bizniki bo'ladi:
+- rus tartibida kichik **ё** yozilmaydi (**Shift + Ё** bilan katta Ё ishlaydi);
+- lotin tartibida `` ` `` belgisi yozilmaydi (o‘/g‘ uchun `'` yoki `ʻ` ishlating).
 
-**PrintScreen haqida.** Windows 11 standart holatda PrintScreen bilan o'zining "Qirqish vositasi"ni ochadi.
-Bildirishnoma "PrintScreen band" desa: **Sozlamalar → Maxsus imkoniyatlar → Klaviatura →
-"Ekran tasvirini ochish uchun Print Screen tugmasidan foydalaning"** ni o'chiring va dasturni qayta ishga
-tushiring (Lightshot, Greenshot, OneDrive kabi dasturlar ham PrintScreen'ni egallashi mumkin).
-Shungacha **Alt + `** ishlayveradi. Ba'zi noutbuklarda PrtSc ni **Fn** bilan bosish kerak.
-Alt + PrintScreen (faol oynani nusxalash) Windowsda o'z holicha qoladi.
+Bu xalaqit bersa, `config.toml` da `marker = "ctrl+alt+`"` qiling.
+
+Win + ` ni Windows o'zi band qilgan, shuning uchun ishlatilmaydi. Dastur birikmalarni Windowsda
+**band qilib qo'yadi** — ular boshqa dasturga umuman yetib bormaydi (Word/InDesign'da hech narsa
+sodir bo'lmaydi). Biror dastur birikmani allaqachon egallagan bo'lsa (masalan Punto Switcher),
+ishga tushganda bildirishnoma chiqadi va `config.toml` da boshqasini tanlash mumkin. Menyu doim ishlaydi.
+
+PrintScreen ham ishlatish mumkin: `screenshot = "ctrl+`, printscreen"`. Windows 11 da avval
+**Sozlamalar → Maxsus imkoniyatlar → Klaviatura → "Ekran tasvirini ochish uchun Print Screen
+tugmasidan foydalaning"** ni o'chiring.
 
 ### Hudud tanlab skrinshot
 
 ![Hudud tanlash](docs/hudud-tanlash.png)
 
-PrintScreen (yoki Alt + `) bosilganda ekran "muzlaydi" va xiralashadi:
+Ctrl + ` bosilganda ekran "muzlaydi" va xiralashadi:
 - sichqonchani bosib, tortib qo'yib yuboring — faqat shu hudud saqlanadi;
 - shunchaki bir marta bosing — butun ekran saqlanadi;
 - Esc yoki o'ng tugma — bekor qilish.
@@ -113,7 +117,7 @@ to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning pa
 `sessions/<sana_vaqt>/` ichida:
 
 - `events.jsonl` — har bir hodisa bitta JSON qator: `window`, `click` (UI Automation element nomi bilan),
-  `type` (yig'ilgan matn), `hotkey`, `key`, `file`, `screenshot`, `voice`, `marker`, `pause`/`resume`
+  `type` (yig'ilgan matn), `hotkey`, `key`, `file`, `screenshot`, `voice`, `problem_start`/`problem_end`, `pause`/`resume`
 - `screens/screen_NNN.png`, `audio/voice_NNN.wav`
 - `report.md` — xronologiya, dasturlar bo'yicha guruhlangan, muammo belgilari alohida ro'yxatda
 
@@ -164,7 +168,7 @@ Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.tom
    Menyu orqali saqlash hozircha faqat `click` sifatida ko'rinadi (6-bosqichda Word/InDesign API orqali aniqlashtiriladi).
 2. **Matn yig'ish** — 2 soniya pauza, Enter, Tab, Esc, sichqoncha bosish, oyna almashishi yoki kombinatsiya bosilganda
    bitta `type` hodisasi chiqadi. Backspace oxirgi harfni o'chiradi; strelka bilan tahrir hisobga olinmaydi.
-3. **O'z hotkeylarimiz** (Alt+` va h.k.) `hotkey` sifatida log qilinmaydi.
+3. **O'z hotkeylarimiz** (Ctrl+`, Alt+`, `) `hotkey` yoki matn sifatida log qilinmaydi.
 4. **Ovoz** — 16 kHz mono WAV, standart mikrofon. Ikkinchi bosishda yoki 120 s dan keyin to'xtaydi.
 5. **Skrinshot** — barcha monitorlar bitta rasmda.
 6. Kutubxonalar: `pynput` (klaviatura/sichqoncha), Windows `RegisterHotKey` (hotkeylar), `pystray` (belgi), `tkinter` (hudud tanlash), `uiautomation` (element nomlari, parol aniqlash),

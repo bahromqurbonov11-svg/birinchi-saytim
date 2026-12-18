@@ -44,6 +44,7 @@ class Recorder:
         self._hotkeys = None
         self._pid = os.getpid()
         self.apps = None  # apps.AppMonitor (Word/InDesign); start() da yaratiladi
+        self.problem: tuple[int, float] | None = None  # ochiq muammo: (raqam, boshlangan vaqt)
 
     # ---------- yordamchilar ----------
     def _ctx(self) -> dict:
@@ -114,6 +115,11 @@ class Recorder:
         if self.paused or self.selecting:
             return
         real_mods = self._mods - {"Shift"}
+        if not self._mods:
+            # Yolg'iz hotkey (masalan `) — RegisterHotKey uni dasturga yubormaydi, matnga ham qo'shmaymiz
+            solo = vk_to_name(getattr(key, "vk", None)) or getattr(key, "char", None)
+            if solo and solo in self._own_combos:
+                return
         if real_mods:
             key_name = vk_to_name(getattr(key, "vk", None)) or (name.capitalize() if name else None)
             if key_name is None:
@@ -206,11 +212,25 @@ class Recorder:
         self.on_change()
 
     def marker(self):
+        """Muammo: 1-chaqiruv — boshlandi, 2-chaqiruv — tugadi (oradagi harakatlar = yechim jarayoni)."""
         if self.paused:
             return
-        self.text.flush("marker")
-        n = self.s.next_index("marker")
-        self.s.log("marker", n=n, **self._ctx())
+        self.text.flush("problem")
+        if self.problem is None:
+            n = self.s.next_index("problem")
+            self.problem = (n, time.time())
+            self.s.log("problem_start", n=n, **self._ctx())
+        else:
+            self._end_problem()
+        self.on_change()
+
+    def _end_problem(self, unfinished: bool = False) -> None:
+        if self.problem is None:
+            return
+        n, started = self.problem
+        self.problem = None
+        extra = {"unfinished": True} if unfinished else {}
+        self.s.log("problem_end", n=n, seconds=round(time.time() - started, 1), **extra, **self._ctx())
 
     def toggle_pause(self):
         self.text.flush("pause")
@@ -278,6 +298,7 @@ class Recorder:
             res = self.voice.stop()
             if res:
                 self._voice_done(*res)
+        self._end_problem(unfinished=True)
         self.s.log("session_end")
         self.s.close()
 

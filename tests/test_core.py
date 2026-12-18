@@ -59,7 +59,8 @@ def test_hotkey_parsing():
     assert parse_hotkey("PrtSc") == (set(), 0x2C)
     assert hotkey_to_combo("printscreen") == "PrintScreen"
     assert hotkey_to_pynput("printscreen") == "<print_screen>"
-    for bad in ("`", "a", "f5", "alt+", "hyper+x", "alt+nosuchkey"):
+    assert parse_hotkey("`") == (set(), 0xC0)  # foydalanuvchi tanlovi: yolg'iz `
+    for bad in ("a", "f5", "alt+", "hyper+x", "alt+nosuchkey"):
         try:
             parse_hotkey(bad)
         except ValueError:
@@ -75,13 +76,12 @@ def test_default_hotkeys_are_rare_two_key_combos():
     hk = Hotkeys()
     assert set(hk.bindings()) == {"screenshot", "voice", "marker"}
     specs = hk.specs()
-    assert ("screenshot", "printscreen") in specs and ("screenshot", "alt+`") in specs
+    assert specs == [("screenshot", "ctrl+`"), ("voice", "alt+`"), ("marker", "`")]
     combos = [parse_hotkey(s) for _, s in specs]
-    backtick = [c for c in combos if c[1] == 0xC0]
-    assert len(backtick) == 3  # zaxiralar bitta tugmada: Alt+`, Ctrl+`, Ctrl+Alt+`
+    assert all(vk == 0xC0 for _, vk in combos)  # hammasi Esc ostidagi bitta tugmada
     assert all("Win" not in mods for mods, _ in combos)  # Win+` ni Windows band qilgan
-    assert len({frozenset(m) for m, _ in backtick}) == 3  # hammasi har xil
-    assert hotkey_label(hk.screenshot) == "PrintScreen / Alt+`"
+    assert len({frozenset(m) for m, _ in combos}) == 3  # hammasi har xil
+    assert hotkey_label(hk.screenshot) == "Ctrl+`" and hotkey_label(hk.marker) == "`"
 
 
 class K:
@@ -104,18 +104,30 @@ def test_recorder_keys_and_report(tmp_path, monkeypatch):
     r.on_press(K(name="alt_l"))
     r.on_press(K(char="`", vk=0xC0))
     r.on_release(K(name="alt_l"))
+    # yolg'iz ` (muammo tugmasi) ham matnga tushmasligi kerak
+    r.on_press(K(char="`", vk=0xC0))
     r.marker()
-    s.close()
+    assert r.problem is not None
+    r.on_press(K(name="enter"))
+    r.marker()
+    assert r.problem is None
+    r.marker()  # ikkinchi muammo ochiq qoladi -> stop() da yakunlanmagan
+    r.stop()
 
     ev = read_events(s.events_path)
     types = [e["type"] for e in ev]
-    assert types == ["type", "key", "hotkey", "file", "marker"]
+    assert types == ["type", "key", "hotkey", "file", "problem_start", "key", "problem_end",
+                     "problem_start", "problem_end", "session_end"]
+    assert ev[6]["n"] == 1 and "seconds" in ev[6]
+    assert ev[8]["n"] == 2 and ev[8]["unfinished"] is True
     assert ev[0]["text"] == "hi"
     assert ev[2]["combo"] == "Ctrl+S"
     assert ev[3]["action"] == "save"
 
     rep = build_report(s.dir)
-    assert "`hi`" in rep and "MUAMMO BELGISI #1" in rep and "Ctrl+S" in rep
+    assert "`hi`" in rep and "MUAMMO #1 BOSHLANDI" in rep and "MUAMMO #1 TUGADI" in rep
+    assert "MUAMMO #2 YAKUNLANMADI" in rep and "→ yakunlanmadi" in rep and "Ctrl+S" in rep
+    assert "🔸 Enter" in rep or "🔸" in rep.split("MUAMMO #1 BOSHLANDI")[1].split("MUAMMO #1 TUGADI")[0]
 
 
 def test_report_redacted_and_transcript(tmp_path):
@@ -233,7 +245,8 @@ def test_failed_printscreen_hint():
     from teach_by_doing.cli import _failed_text
 
     t = _failed_text([("printscreen", "band")])
-    assert "Print Screen" in t and "Alt+`" in t
+    assert "Print Screen" in t and "Ctrl+`" in t
+    assert "ctrl+alt+`" in _failed_text([("`", "band")])
     assert "Print Screen" not in _failed_text([("ctrl+`", "band")])
 
 

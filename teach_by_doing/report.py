@@ -36,6 +36,25 @@ def _describe_context(changes: dict) -> str:
     return " · ".join(parts)
 
 
+def _fmt_dur(seconds) -> str:
+    if seconds is None:
+        return "?"
+    s = int(round(float(seconds)))
+    return f"{s // 60} daq {s % 60} s" if s >= 60 else f"{s} s"
+
+
+def _problems(events: list[dict]) -> list[dict]:
+    """problem_start/problem_end juftlari."""
+    out, open_ = [], {}
+    for e in events:
+        if e.get("type") == "problem_start":
+            open_[e.get("n")] = {"n": e.get("n"), "start": e, "end": None}
+            out.append(open_[e.get("n")])
+        elif e.get("type") == "problem_end" and e.get("n") in open_:
+            open_.pop(e.get("n"))["end"] = e
+    return out
+
+
 def _describe(e: dict) -> str | None:
     ty = e.get("type")
     if ty == "window":
@@ -74,8 +93,15 @@ def _describe(e: dict) -> str | None:
         if text:
             line += f"\n\n   > {text}"
         return line
-    if ty == "marker":
+    if ty == "marker":  # eski format (v0.7 gacha)
         return f"⚠️ **MUAMMO BELGISI #{e.get('n')}** — foydalanuvchi bu yerda qiynaldi"
+    if ty == "problem_start":
+        return (f"⚠️ **MUAMMO #{e.get('n')} BOSHLANDI** — foydalanuvchi qiynalyapti; "
+                f"🔸 belgili qatorlar — uning yechim izlashi")
+    if ty == "problem_end":
+        if e.get("unfinished"):
+            return f"⛔ **MUAMMO #{e.get('n')} YAKUNLANMADI** (sessiya tugadi, {_fmt_dur(e.get('seconds'))})"
+        return f"✅ **MUAMMO #{e.get('n')} TUGADI** — {_fmt_dur(e.get('seconds'))} ketdi"
     if ty == "pause":
         return "⏸ Pauza (bu oraliq yozilmagan)"
     if ty == "resume":
@@ -112,7 +138,8 @@ def build_report(session_dir: Path) -> str:
     out.append(f"# Ish sessiyasi hisoboti — {session_dir.name}\n")
     out.append("> **AI uchun ko'rsatma:** Bu — foydalanuvchining kompyuterdagi haqiqiy ish jarayoni yozuvi. "
                "Uning qanday ishlashini, qaysi dasturlar va tugmalardan foydalanishini o'rganing. "
-               "⚠️ belgilari — foydalanuvchi qiynalgan joylar: u yerda yordam/avtomatlashtirish taklif qiling. "
+               "⚠️ … ✅ oralig'i (🔸 qatorlar) — foydalanuvchi qiynalgan muammo va uni qanday yechgani: "
+               "shu jarayonni sinchiklab o'rganing va tezroq yo'l yoki avtomatlashtirish taklif qiling. "
                "🎙 izohlar — foydalanuvchining o'z tushuntirishi, ularga alohida e'tibor bering.\n")
     out.append("## Umumiy ma'lumot\n")
     out.append(f"- Boshlangan: {start}")
@@ -120,7 +147,7 @@ def build_report(session_dir: Path) -> str:
     out.append(f"- Bosishlar: {counts['click']}, matn bloklari: {counts['type']}, "
                f"tugma kombinatsiyalari: {counts['hotkey']}")
     out.append(f"- Skrinshotlar: {counts['screenshot']}, ovozli izohlar: {counts['voice']}, "
-               f"muammo belgilari: {counts['marker']}")
+               f"muammolar: {counts['problem_start'] + counts['marker']}")
     if apps:
         out.append("- Dasturlar: " + ", ".join(f"{a} ({n})" for a, n in apps.most_common()))
     out.append("")
@@ -151,21 +178,38 @@ def build_report(session_dir: Path) -> str:
             out.append("- Ko'p ishlatilgan uslublar: " + ", ".join(f"{k} ({n})" for k, n in styles.most_common(10)))
         out.append("")
 
+    problems = _problems(events)
     markers = [e for e in events if e.get("type") == "marker"]
-    if markers:
-        out.append("## ⚠️ Muammo belgilari (qisqacha)\n")
+    if problems or markers:
+        out.append("## ⚠️ Muammolar (qisqacha)\n")
+        for p in problems:
+            st, en = p["start"], p["end"]
+            where = f"{st.get('app', '?')}: {st.get('window', '')}"
+            if en is None or en.get("unfinished"):
+                span = f"{_fmt_t(st['t'])} → yakunlanmadi"
+            else:
+                span = f"{_fmt_t(st['t'])} → {_fmt_t(en['t'])} ({_fmt_dur(en.get('seconds'))})"
+            out.append(f"- #{p['n']} — {span}, {where}")
         for m in markers:
             out.append(f"- #{m.get('n')} — {_fmt_t(m['t'])}, {m.get('app', '?')}: {m.get('window', '')}")
         out.append("")
 
     out.append("## Xronologiya\n")
+    in_problem = False
     for e in events:
-        if e.get("type") == "window":
-            out.append(f"\n### [{_fmt_t(e['t'])}] {e.get('app', '?')} — {e.get('window', '')}\n")
+        ty = e.get("type")
+        if ty == "window":
+            mark = " 🔸" if in_problem else ""
+            out.append(f"\n### [{_fmt_t(e['t'])}]{mark} {e.get('app', '?')} — {e.get('window', '')}\n")
             continue
+        if ty == "problem_end":
+            in_problem = False
         d = _describe(e)
         if d:
-            out.append(f"- `{_fmt_t(e['t'])}` {d}")
+            prefix = "🔸 " if in_problem else ""
+            out.append(f"- `{_fmt_t(e['t'])}` {prefix}{d}")
+        if ty == "problem_start":
+            in_problem = True
     out.append("")
     return "\n".join(out)
 

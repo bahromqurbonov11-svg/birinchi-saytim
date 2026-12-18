@@ -14,16 +14,16 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] `Ishga-tushirish.bat` -> hech qanday oyna yo'q, soat yonida yashil nuqtali belgi
 - [ ] Ikkinchi marta ishga tushirish -> ikkinchi belgi paydo BO'LMAYDI
 - [ ] Bildirishnoma "tugmalar band" chiqmadi (chiqsa — qaysi biri, shu yerga yozing)
-- [ ] PrintScreen -> ekran xiralashadi; hudud chizish -> `screens/screen_001.png` faqat shu hudud
-- [ ] PrintScreen bosilganda Windows "Qirqish vositasi" OCHILMAYDI (ochilsa yoki "band" desa — README dagi sozlama)
-- [ ] Alt+` ham xuddi shunday ishlaydi (zaxira)
+- [ ] Ctrl+` -> ekran xiralashadi; hudud chizish -> `screens/screen_001.png` faqat shu hudud
 - [ ] Bir marta bosish -> butun ekran; Esc -> hech narsa saqlanmaydi
-- [ ] Alt+PrintScreen -> Windowsning o'zi faol oynani nusxalaydi (bizniki aralashmaydi)
 - [ ] 2 monitor bo'lsa: ikkalasida ham hudud tanlash ishlaydimi?
 - [ ] Ekran masshtabi 125%/150% bo'lsa: kesilgan joy aynan belgilangan joymi?
-- [ ] Ctrl+` -> belgi qizil; gapirish; yana Ctrl+` -> yashil, `audio/voice_001.wav` eshitiladi
-- [ ] Ctrl+Alt+` -> `marker` hodisasi
-- [ ] Word/InDesign'da Alt+`, Ctrl+`, Ctrl+Alt+` bosilganda dasturning o'zida hech narsa sodir bo'lmaydi
+- [ ] Alt+` -> belgi qizil; gapirish; yana Alt+` -> yashil, `audio/voice_001.wav` eshitiladi
+- [ ] ` -> belgi to'q sariq (`problem_start`); biror ish; yana ` -> yashil (`problem_end`, soniyalar bilan)
+- [ ] Hisobotda muammo oralig'idagi qatorlar 🔸 bilan, "Muammolar (qisqacha)" da davomiyligi bor
+- [ ] Muammo ochiq holda "Tugatish" -> hisobotda "yakunlanmadi"
+- [ ] Word/InDesign'da Ctrl+`, Alt+`, ` bosilganda dasturning o'zida hech narsa sodir bo'lmaydi, matnga ` tushmaydi
+- [ ] Rus tartibida Shift+Ё katta Ё yozadi (kichik ё — dastur ishlaganda yozilmaydi, bu kutilgan)
 - [ ] Menyu -> Pauza -> belgi kulrang, hech narsa yozilmaydi; qayta -> yashil
 - [ ] Menyu -> "Sessiya papkasini ochish" ishlaydi
 

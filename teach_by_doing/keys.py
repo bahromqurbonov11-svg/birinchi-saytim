@@ -33,7 +33,10 @@ SPECIAL_VK = {
 }
 VK_SNAPSHOT = 0x2C
 # Bu tugmalar matn yozishda ishlatilmaydi — modifikatorsiz ham hotkey bo'la oladi
-SOLO_OK = {VK_SNAPSHOT, 0x13, 0x91} | set(range(0x7C, 0x88))  # PrintScreen, Pause, ScrollLock, F13–F24
+VK_BACKTICK = 0xC0
+# Modifikatorsiz ruxsat: PrintScreen, Pause, ScrollLock, F13–F24 va ` (foydalanuvchi tanlovi:
+# ` yolg'iz band bo'lsa, rus tartibida kichik "ё" yozilmaydi — README da ogohlantirilgan)
+SOLO_OK = {VK_SNAPSHOT, 0x13, 0x91, VK_BACKTICK} | set(range(0x7C, 0x88))
 VK_NAMES = {VK_SNAPSHOT: "PrintScreen", 0x91: "ScrollLock", 0x22: "PageDown", 0x21: "PageUp"}
 for _n, _v in SPECIAL_VK.items():
     VK_NAMES.setdefault(_v, _n if len(_n) == 1 else _n.capitalize())

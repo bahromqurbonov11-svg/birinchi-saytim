@@ -137,7 +137,7 @@ def _probe():
     """Kelajakda tanlash uchun: qaysi birikmalarni Windows band qilmagan."""
     from .hotkeys import HotkeyManager
 
-    candidates = ["ctrl+alt+`", "ctrl+shift+`", "alt+shift+`", "win+`", "win+f9", "ctrl+alt+f9", "alt+f12"]
+    candidates = ["printscreen", "ctrl+alt+`", "ctrl+shift+`", "alt+shift+`", "win+`", "win+f9", "ctrl+alt+f9", "alt+f12"]
     mgr = HotkeyManager({c: (lambda: None) for c in candidates})
     bad = dict(mgr.start())
     mgr.stop()
