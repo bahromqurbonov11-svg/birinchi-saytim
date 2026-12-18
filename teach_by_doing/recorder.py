@@ -45,6 +45,8 @@ class Recorder:
         self._pid = os.getpid()
         self.apps = None  # apps.AppMonitor (Word/InDesign); start() da yaratiladi
         self.problem: tuple[int, float] | None = None  # ochiq muammo: (raqam, boshlangan vaqt)
+        # Muammolar reyestri (oyna uchun): [{"n", "start", "end", "unfinished"}]
+        self.problems: list[dict] = []
 
     # ---------- yordamchilar ----------
     def _ctx(self) -> dict:
@@ -223,7 +225,10 @@ class Recorder:
         if self.problem is None:
             n = self.s.next_index("problem")
             self.problem = (n, time.time())
+            self.problems.append({"n": n, "start": self.problem[1], "end": None})
             self.s.log("problem_start", n=n, **self._ctx())
+            if self.cfg.problem_notifications:
+                self.notify(f"⚠ Muammo #{n} boshlandi — tugatish: ` ni yana 2 marta bosing")
             self.on_change()
             self._auto_shot("problem_start")  # "oldin" holati
         else:
@@ -246,8 +251,16 @@ class Recorder:
             return
         n, started = self.problem
         self.problem = None
+        now = time.time()
+        for p in self.problems:
+            if p["n"] == n:
+                p["end"], p["unfinished"] = now, unfinished
         extra = {"unfinished": True} if unfinished else {}
-        self.s.log("problem_end", n=n, seconds=round(time.time() - started, 1), **extra, **self._ctx())
+        self.s.log("problem_end", n=n, seconds=round(now - started, 1), **extra, **self._ctx())
+        if self.cfg.problem_notifications and not unfinished:
+            from .report import _fmt_dur
+
+            self.notify(f"✔ Muammo #{n} tugadi ({_fmt_dur(now - started)})")
 
     def toggle_pause(self):
         self.text.flush("pause")

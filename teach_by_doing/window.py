@@ -35,6 +35,31 @@ def hint_text(ctl: Controller) -> str:
     return "\n".join(lines)
 
 
+REGISTRY_LIMIT = 10  # oynada ko'pi bilan shuncha muammo; eskilari bitta "+N ✓" ga yig'iladi
+REGISTRY_COLS = 5
+
+
+def registry_view(problems: list[dict], now: float, limit: int = REGISTRY_LIMIT) -> tuple[int, list[tuple[str, str]]]:
+    """Muammolar reyestri: (yashirilgan tugaganlar soni, [(matn, holat)]).
+
+    holat: "done" — tugagan ✓, "open" — jarayonda ⏳ (o'tgan vaqt bilan), "unfinished" — yakunlanmagan.
+    Ochiq muammo doim ko'rinadi; ko'p bo'lsa eng eskilari yashiriladi — oyna to'lib ketmaydi.
+    """
+    items = []
+    for p in problems:
+        if p.get("end") is None:
+            items.append((f"#{p['n']} ⏳ {_fmt(now - p['start'])}", "open"))
+        elif p.get("unfinished"):
+            items.append((f"#{p['n']} ✕", "unfinished"))
+        else:
+            items.append((f"#{p['n']} ✓", "done"))
+    hidden = max(0, len(items) - limit)
+    if hidden:
+        hidden += 1  # "+N" belgisi uchun joy
+        items = items[hidden:]
+    return hidden, items
+
+
 class MainWindow:
     def __init__(self, root, ctl: Controller, ui=None):
         import tkinter as tk
@@ -60,7 +85,9 @@ class MainWindow:
         self.status = tk.Label(self.top, bg=BG, fg=FG, font=(font, 16, "bold"), anchor="w")
         self.status.pack(fill="x")
         self.sub = tk.Label(self.top, bg=BG, fg=MUTED, font=(font, 10), anchor="w", justify="left", wraplength=380)
-        self.sub.pack(fill="x", pady=(4, 14))
+        self.sub.pack(fill="x", pady=(4, 10))
+        self.reg = tk.Frame(self.top, bg=BG)  # muammolar reyestri
+        self.reg.pack(fill="x", pady=(0, 10))
         self.btns = tk.Frame(self.top, bg=BG)
         self.btns.pack(fill="x")
         self.result = tk.Label(self.top, bg=BG, fg=GREEN, font=(font, 10), anchor="w", justify="left",
@@ -135,7 +162,32 @@ class MainWindow:
             self._button("▶  Yangi sessiya", self._start, enabled=not busy)
         if busy:
             self.sub.configure(text="Biroz kuting…")
+        self._draw_registry()
         self._shown_state = st
+
+    def _draw_registry(self):
+        import time
+
+        tk = self.tk
+        for w in self.reg.winfo_children():
+            w.destroy()
+        if self.ctl.state == IDLE:
+            return
+        problems = self.ctl.problems()
+        if not problems:
+            if self.ctl.state == RECORDING:
+                tk.Label(self.reg, text="Muammolar: hali yo'q  ( `  ` — boshlash )", bg=BG, fg=MUTED,
+                         font=("Segoe UI", 9), anchor="w").grid(row=0, column=0, columnspan=REGISTRY_COLS, sticky="w")
+            return
+        hidden, items = registry_view(problems, time.time())
+        cells = ([(f"+{hidden} ✓", "done")] if hidden else []) + items
+        colors = {"done": (GREEN, BG), "open": (ORANGE, BG), "unfinished": (BTN, MUTED)}
+        tk.Label(self.reg, text="Muammolar:", bg=BG, fg=MUTED, font=("Segoe UI", 9), anchor="w").grid(
+            row=0, column=0, columnspan=REGISTRY_COLS, sticky="w", pady=(0, 3))
+        for i, (text, kind) in enumerate(cells):
+            bg, fg = colors[kind]
+            tk.Label(self.reg, text=text, bg=bg, fg=fg, font=("Segoe UI", 10, "bold"), padx=7, pady=2).grid(
+                row=1 + i // REGISTRY_COLS, column=i % REGISTRY_COLS, padx=(0, 5), pady=2, sticky="w")
 
     def _update_recording_text(self):
         ctl = self.ctl
@@ -143,16 +195,18 @@ class MainWindow:
         if rec is not None and rec.paused:
             self.status.configure(text=f"⏸  Pauza  {_fmt(ctl.elapsed())}", fg=MUTED)
         elif rec is not None and rec.problem is not None:
-            self.status.configure(text=f"●  Muammo #{rec.problem[0]}  {_fmt(ctl.elapsed())}", fg=ORANGE)
+            self.status.configure(text=f"●  Muammo #{rec.problem[0]} jarayonda", fg=ORANGE)
         else:
             self.status.configure(text=f"●  Yozilmoqda  {_fmt(ctl.elapsed())}", fg=GREEN)
         c = ctl.counts()
-        self.sub.configure(text=f"Muammolar: {c.get('problems', 0)}   ·   Skrinshotlar: {c.get('screens', 0)}\n"
-                                "Oynani yopsangiz ham yozish davom etadi (soat yonidagi belgi).")
+        self.sub.configure(text=f"Sessiya: {_fmt(ctl.elapsed())}   ·   Skrinshotlar: {c.get('screens', 0)}\n"
+                                "Oynani yopsangiz ham yozish davom etadi.")
 
     def _tick(self):
         if self.ctl.state == RECORDING and not self.ctl.busy:
             self._update_recording_text()
+            if self.ctl.rec is not None and self.ctl.rec.problem is not None:
+                self._draw_registry()  # ochiq muammo vaqti yangilanib tursin
         self.top.after(1000, self._tick)
 
     # ---------- tugmalar ----------

@@ -21,6 +21,7 @@ class Controller:
         self.session = None
         self.last_dir: Path | None = None
         self.last_zip: Path | None = None
+        self.last_problems: list[dict] = []  # tugagan sessiya reyestri
         self.notify: Callable[[str], None] = lambda msg: None
         self.on_quit: Callable[[], None] = lambda: None
         self._listeners: list[Callable[[], None]] = []
@@ -85,6 +86,7 @@ class Controller:
                 except Exception:  # noqa: BLE001
                     (self.session.dir / "error.log").write_text(traceback.format_exc(), encoding="utf-8")
                 self.last_dir = self.session.dir
+                self.last_problems = [dict(p) for p in getattr(self.rec, "problems", [])]
                 self.rec = self.session = None
                 self.state = FINISHED
             finally:
@@ -141,6 +143,12 @@ class Controller:
             return {}
         c = self.session._counters  # noqa: SLF001 - faqat o'qish
         return {"problems": c.get("problem", 0), "screens": c.get("screen", 0)}
+
+    def problems(self) -> list[dict]:
+        """Joriy (yoki oxirgi tugagan) sessiyadagi muammolar reyestri."""
+        if self.rec is not None:
+            return list(getattr(self.rec, "problems", []))
+        return self.last_problems if self.state == FINISHED else []
 
     def elapsed(self) -> float:
         import time

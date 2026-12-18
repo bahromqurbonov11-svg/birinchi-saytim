@@ -58,6 +58,11 @@ Word va InDesign uchun bundan tashqari chuqurroq ma'lumot (uslub, shrift, sahifa
 6. **🤖 AI uchun tayyorlash** → bitta ZIP fayl yaratiladi → **📂 Papkani ochish** → faylni nusxalab,
    AI suhbatiga (Claude, ChatGPT…) joylang va: *"Shu ish jarayonimni o'rgan, qanday tezroq qilsam bo'ladi?"* deb yozing.
 
+Oynada **muammolar reyestri** turadi: `#1 ✓ #2 ✓ #3 ⏳` — ✓ tugallangan, ⏳ jarayonda (qancha vaqt
+ketayotgani bilan), ✕ yakunlanmagan. Muammo boshlanganda va tugaganda soat yonida qisqa bildirishnoma
+chiqadi («Muammo #3 boshlandi» / «Muammo #3 tugadi»). Muammolar ko'payib ketsa, oynada faqat oxirgi 9 tasi
+ko'rinadi, eskilari bitta `+N ✓` belgisiga yig'iladi.
+
 ZIP ichida: `report.md` (hisobot — AI uchun ko'rsatma bilan), muammo suratlari va xom yozuv `events.jsonl`.
 Fayllar `sessions\AI uchun\` papkasida saqlanadi.
 

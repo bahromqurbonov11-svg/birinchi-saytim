@@ -417,3 +417,31 @@ def test_controller_flow(tmp_path):
     ctl.quit()  # yozilayotgan bo'lsa — avval tugatadi
     assert ctl.state == FINISHED and quit_called == [1]
     assert RECORDING in seen and FINISHED in seen
+
+
+def test_problem_registry_view():
+    from teach_by_doing.window import registry_view
+
+    probs = [{"n": 1, "start": 0, "end": 5}, {"n": 2, "start": 10, "end": None}]
+    assert registry_view(probs, now=75) == (0, [("#1 ✓", "done"), ("#2 ⏳ 01:05", "open")])
+    assert registry_view([{"n": 1, "start": 0, "end": 3, "unfinished": True}], 9)[1] == [("#1 ✕", "unfinished")]
+    many = [{"n": i, "start": 0, "end": 1} for i in range(1, 25)] + [{"n": 25, "start": 0, "end": None}]
+    hidden, items = registry_view(many, now=2, limit=10)
+    assert hidden + len(items) == 25 and hidden + 1 + len(items) - 1 <= 25
+    assert 1 + len(items) == 10  # "+N" bilan birga oyna 10 tadan oshmaydi
+    assert items[-1][1] == "open"  # ochiq muammo doim ko'rinadi
+
+
+def test_recorder_problem_registry_and_notifications(tmp_path, monkeypatch):
+    from PIL import Image
+
+    monkeypatch.setattr("teach_by_doing.recorder.grab_screen", lambda: (Image.new("RGB", (8, 8)), (0, 0)))
+    s = Session(tmp_path, "reg")
+    r = Recorder(Config(), s)
+    msgs = []
+    r.notify = msgs.append
+    r.marker(); r.marker(); r.marker()
+    assert [(p["n"], p["end"] is not None) for p in r.problems] == [(1, True), (2, False)]
+    assert "#1 boshlandi" in msgs[0] and "#1 tugadi" in msgs[1] and "#2 boshlandi" in msgs[2]
+    r.stop()
+    assert r.problems[1]["unfinished"] is True

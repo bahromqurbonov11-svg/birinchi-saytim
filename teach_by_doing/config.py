@@ -69,6 +69,8 @@ class Config:
     double_press_seconds: float = 0.45
     # Muammo boshida va oxirida avtomatik butun ekran skrinshoti
     problem_screenshots: bool = True
+    # Muammo boshlanganda/tugaganda qisqa bildirishnoma (soat yonida)
+    problem_notifications: bool = True
     hotkeys: Hotkeys = field(default_factory=Hotkeys)
 
     @classmethod

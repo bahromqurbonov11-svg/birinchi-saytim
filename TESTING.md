@@ -18,6 +18,7 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] ` ni 2 marta tez bosish -> belgi to'q sariq, `screens/` da butun ekran surati paydo bo'ladi
 - [ ] Ctrl+` -> hudud tanlash; Esc -> bekor
 - [ ] Yana ` ` -> belgi yashil, ikkinchi surat
+- [ ] Har safar bildirishnoma: «Muammo #N boshlandi» / «tugadi»; oynada reyestr #1 ✓ #2 ⏳
 - [ ] Belgini bir marta bosish -> oyna ochiladi; o'ng tugma -> menyu
 - [ ] Oynani X bilan yopish yozish paytida -> yozish to'xtamaydi
 - [ ] "Tugatish" -> "Sessiya tugadi"; "AI uchun tayyorlash" -> "Papkani ochish" -> Explorer ZIP belgilangan holda ochiladi
