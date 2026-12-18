@@ -7,8 +7,11 @@ AI o'qib o'rganishi uchun `report.md` tayyorlaydi. **Hech narsa internetga yubor
 
 ### Oddiy yo'l — tayyor dastur (Python kerak emas)
 
-1. [**Releases**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/releases) sahifasidan eng yangi
-   `teach-by-doing-…-windows.zip` ni yuklab oling.
+1. `teach-by-doing-…-windows.zip` ni yuklab oling:
+   - [**Releases**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/releases) sahifasidan, yoki
+   - Releases bo'sh bo'lsa: [**Actions**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/actions)
+     → eng oxirgi yashil ✅ "Windows build" → pastdagi **Artifacts** → `teach-by-doing-windows`
+     (GitHub'ga kirgan bo'lish kerak; ichida ZIP bor; 90 kun saqlanadi).
 2. ZIP ni istalgan papkaga oching (masalan `Hujjatlar\teach-by-doing`).
 3. `teach-by-doing.exe` ni ikki marta bosing.
 
@@ -168,7 +171,11 @@ Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.tom
 
 Har `main` ga yuklashda GitHub'ning Windows kompyuterida: testlar → `.exe` yig'iladi →
 `teach-by-doing.exe --selftest` bilan o'zini tekshiradi (belgi, tugmalar, ovoz kutubxonalari, UIA, COM).
-Natija **Actions** sahifasida jadval ko'rinishida. `v0.7.0` kabi teg qo'yilsa — ZIP Releases ga chiqadi.
+Natija **Actions** sahifasida jadval ko'rinishida.
+
+**Release chiqarish (telefondan ham bo'ladi):** repo → **Releases** → **Draft a new release** →
+*Choose a tag* ga `v0.7.0` (yangi versiya) yozib **Create new tag** → **Publish release**.
+Bir necha daqiqadan keyin ZIP o'sha Release'ga avtomatik qo'shiladi.
 
 ## Testlar
 
