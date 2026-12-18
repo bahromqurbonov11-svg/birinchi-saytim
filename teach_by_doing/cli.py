@@ -119,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="teach-by-doing")
     p.add_argument("--config", type=Path, default=None, help="config.toml yo'li")
     p.add_argument("--console", action="store_true", help="belgisiz, konsolda ishlash")
+    p.add_argument("--selftest", type=Path, metavar="JSON", help="o'zini tekshirish, natijani faylga yozish")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("record", help="yozib olishni boshlash (standart)")
     r = sub.add_parser("report", help="mavjud sessiya uchun report.md ni qayta yaratish")
@@ -127,6 +128,10 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("session_dir", type=Path)
     args = p.parse_args(argv)
 
+    if args.selftest:
+        from .selftest import run
+
+        return run(args.selftest)
     cfg = Config.load(args.config)
     if args.cmd == "report":
         print(write_report(args.session_dir))

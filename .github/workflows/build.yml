@@ -1,0 +1,76 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testlar (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+
+  build:
+    name: .exe yig'ish va tekshirish
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python packaging/build.py
+
+      - name: .exe ni o'zini tekshirish rejimida ishga tushirish
+        shell: pwsh
+        run: |
+          $exe = "dist\teach-by-doing\teach-by-doing.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList '--selftest', "$PWD\selftest.json" -Wait -PassThru
+          Write-Host "Chiqish kodi: $($p.ExitCode)"
+          if (-not (Test-Path selftest.json)) { Write-Error "selftest.json yaratilmadi"; exit 1 }
+          python packaging/ci_report.py selftest.json
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teach-by-doing-windows
+          path: |
+            dist/*.zip
+            selftest.json
+          if-no-files-found: warn
+
+  release:
+    name: Yuklab olish sahifasiga qo'yish
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: teach-by-doing-windows
+      - name: Release yaratish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" *.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "teach-by-doing $GITHUB_REF_NAME" \
+            --notes "Windows uchun. ZIP ni yuklab oling, ochib, teach-by-doing.exe ni ishga tushiring. Batafsil: README."

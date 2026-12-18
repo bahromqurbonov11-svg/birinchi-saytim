@@ -202,3 +202,17 @@ def test_region_selector_failure_falls_back_to_full_screen(monkeypatch):
     got, done = [], threading.Event()
     ui.select_region(object(), (0, 0), lambda b: (got.append(b), done.set()))
     assert done.wait(2) and got == [None]
+
+
+def test_config_paths_relative_to_app_dir(tmp_path, monkeypatch):
+    import sys
+
+    exe_dir = tmp_path / "teach-by-doing"
+    exe_dir.mkdir()
+    (exe_dir / "config.toml").write_text('sessions_dir = "yozuvlar"\n[hotkeys]\nvoice = "ctrl+shift+f9"\n', encoding="utf-8")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe_dir / "teach-by-doing.exe"))
+    monkeypatch.chdir(tmp_path)  # boshqa joydan ishga tushirilgandek
+    cfg = Config.load()
+    assert cfg.sessions_dir == exe_dir / "yozuvlar"
+    assert cfg.hotkeys.voice == "ctrl+shift+f9"

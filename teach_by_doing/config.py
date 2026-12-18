@@ -1,9 +1,21 @@
 """Sozlamalar: config.toml (ixtiyoriy) + standart qiymatlar."""
 from __future__ import annotations
 
+import sys
 import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
+
+
+def app_dir() -> Path:
+    """Dastur papkasi: .exe bo'lsa — uning yonidagi papka, aks holda joriy papka.
+
+    .exe ni yorliq yoki Start menyusidan ochganda joriy papka boshqa bo'lishi mumkin,
+    shuning uchun config.toml va sessions/ doim .exe yonida qidiriladi.
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path.cwd()
 
 
 @dataclass
@@ -47,8 +59,10 @@ class Config:
 
     @classmethod
     def load(cls, path: Path | None = None) -> "Config":
+        base = app_dir()
         cfg = cls()
-        path = path or Path("config.toml")
+        cfg.sessions_dir = base / cfg.sessions_dir
+        path = path or base / "config.toml"
         if not path.exists():
             return cfg
         data = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -59,7 +73,8 @@ class Config:
                     if hasattr(cfg.hotkeys, hk):
                         setattr(cfg.hotkeys, hk, str(hv))
             elif key == "sessions_dir":
-                cfg.sessions_dir = Path(value)
+                p = Path(value).expanduser()
+                cfg.sessions_dir = p if p.is_absolute() else base / p
             elif key in names:
                 setattr(cfg, key, value)
         return cfg
