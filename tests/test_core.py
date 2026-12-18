@@ -75,13 +75,13 @@ def test_default_hotkeys_are_rare_two_key_combos():
     from teach_by_doing.keys import hotkey_label
 
     hk = Hotkeys()
-    assert set(hk.bindings()) == {"screenshot", "voice", "marker"}
+    assert set(hk.bindings()) == {"screenshot", "marker"}  # ovoz hozircha o'chiq
     specs = hk.specs()
-    assert specs == [("screenshot", "ctrl+`"), ("voice", "alt+`"), ("marker", "`")]
+    assert specs == [("screenshot", "ctrl+`"), ("marker", "`")]
     combos = [parse_hotkey(s) for _, s in specs]
     assert all(vk == 0xC0 for _, vk in combos)  # hammasi Esc ostidagi bitta tugmada
     assert all("Win" not in mods for mods, _ in combos)  # Win+` ni Windows band qilgan
-    assert len({frozenset(m) for m, _ in combos}) == 3  # hammasi har xil
+    assert len({frozenset(m) for m, _ in combos}) == 2  # hammasi har xil
     assert hotkey_label(hk.screenshot) == "Ctrl+`" and hotkey_label(hk.marker) == "`"
 
 
@@ -91,7 +91,10 @@ class K:
 
 
 def test_recorder_keys_and_report(tmp_path, monkeypatch):
+    from PIL import Image
+
     monkeypatch.setattr("teach_by_doing.winapi.focused_is_password", lambda: False)
+    monkeypatch.setattr("teach_by_doing.recorder.grab_screen", lambda: (Image.new("RGB", (40, 30)), (0, 0)))
     s = Session(tmp_path, "s1")
     r = Recorder(Config(), s)
     for ch in "hi":
@@ -101,10 +104,10 @@ def test_recorder_keys_and_report(tmp_path, monkeypatch):
     r.on_press(K(name="ctrl_l"))
     r.on_press(K(char="\x13", vk=83))
     r.on_release(K(name="ctrl_l"))
-    # o'z hotkeyimiz (Alt+`) yozilmasligi kerak
-    r.on_press(K(name="alt_l"))
+    # o'z hotkeyimiz (Ctrl+`) yozilmasligi kerak
+    r.on_press(K(name="ctrl_l"))
     r.on_press(K(char="`", vk=0xC0))
-    r.on_release(K(name="alt_l"))
+    r.on_release(K(name="ctrl_l"))
     # yolg'iz ` (muammo tugmasi) ham matnga tushmasligi kerak
     r.on_press(K(char="`", vk=0xC0))
     r.marker()
@@ -117,16 +120,23 @@ def test_recorder_keys_and_report(tmp_path, monkeypatch):
 
     ev = read_events(s.events_path)
     types = [e["type"] for e in ev]
-    assert types == ["type", "key", "hotkey", "file", "problem_start", "key", "problem_end",
-                     "problem_start", "problem_end", "session_end"]
-    assert ev[6]["n"] == 1 and "seconds" in ev[6]
-    assert ev[8]["n"] == 2 and ev[8]["unfinished"] is True
+    assert types == ["type", "key", "hotkey", "file",
+                     "problem_start", "screenshot", "key", "screenshot", "problem_end",  # oldin/keyin avto
+                     "problem_start", "screenshot", "problem_end", "session_end"]
+    assert [e.get("auto") for e in ev if e["type"] == "screenshot"] == ["problem_start", "problem_end",
+                                                                         "problem_start"]
+    ends = [e for e in ev if e["type"] == "problem_end"]
+    assert ends[0]["n"] == 1 and "seconds" in ends[0]
+    assert ends[1]["n"] == 2 and ends[1]["unfinished"] is True
+    assert (s.screens_dir / "screen_001.png").exists()
     assert ev[0]["text"] == "hi"
     assert ev[2]["combo"] == "Ctrl+S"
     assert ev[3]["action"] == "save"
 
     rep = build_report(s.dir)
     assert "`hi`" in rep and "MUAMMO #1 BOSHLANDI" in rep and "MUAMMO #1 TUGADI" in rep
+    assert "oldin: [screens/screen_001.png]" in rep and "keyin: [screens/screen_002.png]" in rep
+    assert "OLDIN" in rep and "KEYIN" in rep
     assert "MUAMMO #2 YAKUNLANMADI" in rep and "→ yakunlanmadi" in rep and "Ctrl+S" in rep
     assert "🔸 Enter" in rep or "🔸" in rep.split("MUAMMO #1 BOSHLANDI")[1].split("MUAMMO #1 TUGADI")[0]
 
@@ -319,3 +329,91 @@ def test_report_skips_untitled_popup_of_same_app(tmp_path):
     s.close()
     rep = build_report(s.dir)
     assert rep.count("### [") == 1 and "Masshtab" not in rep
+
+
+def test_double_tap():
+    from teach_by_doing.hotkeys import DoubleTap
+
+    t = DoubleTap(0.45)
+    assert t.press(10.0) is False          # birinchi bosish — hali hech narsa
+    assert t.press(10.3) is True           # tez ikkinchisi — amal
+    assert t.press(11.0) is False
+    assert t.expired(11.2) is False        # hali kutyapmiz
+    assert t.expired(11.5) is True         # ikkinchisi kelmadi — tugma dasturga qaytariladi
+    assert t.expired(12.0) is False        # bir marta
+    assert t.press(13.0) is False and t.press(13.6) is False  # sekin ikki bosish = ikkita yakka
+
+
+def test_report_hides_window_switching_noise(tmp_path):
+    s = Session(tmp_path, "noise")
+    s.log("window", app="InDesign.exe", window="kitob.indd")
+    s.log("hotkey", combo="Alt+Tab", app="InDesign.exe")
+    s.log("window", app="explorer.exe", window="Переключение задач")
+    s.log("click", button="left", element={"name": "Шеврон уведомления", "control": "ButtonControl"})
+    s.log("hotkey", combo="Ctrl+S", app="InDesign.exe")
+    s.close()
+    rep = build_report(s.dir)
+    assert "Alt+Tab" not in rep and "Переключение" not in rep and "Шеврон" not in rep
+    assert "Ctrl+S" in rep
+
+
+def test_ai_package_zip(tmp_path):
+    import zipfile
+
+    from PIL import Image
+
+    from teach_by_doing.package import make_ai_package
+
+    s = Session(tmp_path, "pkg")
+    Image.new("RGB", (4, 4)).save(s.screens_dir / "screen_001.png")
+    Image.new("RGB", (4, 4)).save(s.screens_dir / "screen_002.png")  # hisobotda yo'q — qo'shilmaydi
+    (s.audio_dir / "voice_001.wav").write_bytes(b"x")
+    s.log("window", app="Photoshop.exe", window="poster.psd")
+    s.log("screenshot", file="screens/screen_001.png")
+    s.close()
+    z = make_ai_package(s.dir, tmp_path / "AI uchun")
+    assert z.name == "teach-by-doing_pkg.zip" and z.exists()
+    names = set(zipfile.ZipFile(z).namelist())
+    assert names == {"report.md", "events.jsonl", "screens/screen_001.png"}
+    assert not list((tmp_path / "AI uchun").glob("*.tmp"))
+
+
+def test_controller_flow(tmp_path):
+    from teach_by_doing.controller import FINISHED, IDLE, RECORDING, Controller
+
+    class FakeRec:
+        def __init__(self, cfg, session):
+            self.s, self.problem, self.paused, self.marks = session, None, False, 0
+
+        def start(self):
+            self.s.log("session_start")
+            return []
+
+        def stop(self):
+            self.s.log("session_end")
+            self.s.close()
+
+        def marker(self):
+            self.marks += 1
+
+    cfg = Config()
+    cfg.sessions_dir = tmp_path / "sessions"
+    ctl = Controller(cfg, recorder_factory=FakeRec)
+    seen = []
+    ctl.subscribe(lambda: seen.append(ctl.state))
+    assert ctl.state == IDLE and ctl.finish() is None and ctl.prepare_ai() is None
+    ctl.start()
+    assert ctl.state == RECORDING and ctl.rec is not None
+    ctl.problem()
+    assert ctl.rec.marks == 1
+    d = ctl.finish()
+    assert ctl.state == FINISHED and (d / "report.md").exists() and ctl.rec is None
+    z = ctl.prepare_ai()
+    assert z is not None and z.parent == cfg.sessions_dir / "AI uchun" and z.exists()
+    ctl.start()  # yangi sessiya
+    assert ctl.state == RECORDING and ctl.last_zip is None
+    quit_called = []
+    ctl.on_quit = lambda: quit_called.append(1)
+    ctl.quit()  # yozilayotgan bo'lsa — avval tugatadi
+    assert ctl.state == FINISHED and quit_called == [1]
+    assert RECORDING in seen and FINISHED in seen

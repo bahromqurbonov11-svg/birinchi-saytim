@@ -1,5 +1,6 @@
 """Pastki paneldagi (soat yonidagi) belgi. Rangi holatni ko'rsatadi:
-yashil — yozilmoqda, kulrang — pauza, qizil — ovoz yozilmoqda.
+ko'k — tayyor (yozilmayapti), yashil — yozilmoqda, to'q sariq — muammo ochiq,
+kulrang — pauza, qizil — ovoz yozilmoqda.
 """
 from __future__ import annotations
 
@@ -8,15 +9,17 @@ from typing import TYPE_CHECKING
 from .keys import hotkey_label
 
 if TYPE_CHECKING:
-    from .recorder import Recorder
+    from .controller import Controller
 
 COLORS = {
+    "idle": (10, 132, 255),
     "recording": (52, 199, 89),
     "paused": (142, 142, 147),
     "voice": (255, 59, 48),
     "problem": (255, 149, 0),
 }
 TITLES = {
+    "idle": "teach-by-doing — tayyor (yozilmayapti)",
     "recording": "teach-by-doing — yozilmoqda",
     "paused": "teach-by-doing — pauza",
     "voice": "teach-by-doing — ovoz yozilmoqda",
@@ -37,39 +40,61 @@ def make_icon(state: str, size: int = 64):
 
 
 class Tray:
-    def __init__(self, recorder: "Recorder"):
+    def __init__(self, ctl: "Controller", show_window=lambda: None):
         import pystray
         from pystray import Menu, MenuItem as Item
 
-        self.r = recorder
-        hk = recorder.cfg.hotkeys
+        self.ctl = ctl
+        self.show_window = show_window
+        hk = ctl.cfg.hotkeys
 
         def label(text, spec):
             return f"{text}    {hotkey_label(spec)}" if spec else text
 
+        def recording(_=None):
+            return ctl.rec is not None
+
+        def bg(fn):
+            import threading
+
+            return lambda: threading.Thread(target=fn, daemon=True).start()
+
         menu = Menu(
+            Item("Oynani ochish", lambda: self.show_window(), default=True),  # chap tugma bilan bosish
             Item(lambda _: TITLES[self.state()], None, enabled=False),
             Menu.SEPARATOR,
-            Item(label("Skrinshot (hudud)", hk.screenshot), lambda: self.r.screenshot(region=True)),
-            Item("Skrinshot (butun ekran)", lambda: self.r.screenshot(region=False)),
-            Item(lambda _: label("Ovozni to'xtatish" if self.r.voice.recording else "Ovozli izoh", hk.voice),
-                 lambda: self.r.toggle_voice()),
-            Item(lambda _: label("Muammo: tugatdim" if self.r.problem else "Muammo: boshladim", hk.marker),
-                 lambda: self.r.marker()),
+            Item("Boshlash", bg(ctl.start), visible=lambda _: not recording()),
+            Item(lambda _: label("Muammo: hal bo'ldi" if ctl.rec and ctl.rec.problem else "Muammo: boshlash",
+                                 hk.marker + (" ×2" if hk.marker and ctl.cfg.problem_double_press else "")),
+                 bg(ctl.problem), visible=recording),
+            Item(label("Skrinshot (hudud)", hk.screenshot), bg(lambda: ctl.screenshot(True)), visible=recording),
+            Item("Pauza", bg(ctl.toggle_pause), checked=lambda _: bool(ctl.rec and ctl.rec.paused),
+                 visible=recording),
+            Item("Tugatish", bg(self._finish), visible=recording),
+            Item("AI uchun tayyorlash", bg(self._prepare),
+                 visible=lambda _: ctl.state == "finished"),
             Menu.SEPARATOR,
-            Item("Pauza", lambda: self.r.toggle_pause(), checked=lambda _: self.r.paused),
-            Item("Sessiya papkasini ochish", lambda: self._open_folder()),
-            Menu.SEPARATOR,
-            Item("Tugatish va hisobot", lambda: self.r.quit()),
+            Item("Chiqish", bg(ctl.quit)),
         )
-        self.icon = pystray.Icon("teach-by-doing", make_icon("recording"), TITLES["recording"], menu)
+        self.icon = pystray.Icon("teach-by-doing", make_icon("idle"), TITLES["idle"], menu)
+
+    def _finish(self):
+        self.ctl.finish()
+        self.show_window()
+
+    def _prepare(self):
+        if self.ctl.prepare_ai():
+            self.ctl.open_result()
 
     def state(self) -> str:
-        if self.r.voice.recording:
+        r = self.ctl.rec
+        if r is None:
+            return "idle"
+        if r.voice.recording:
             return "voice"
-        if self.r.paused:
+        if r.paused:
             return "paused"
-        return "problem" if self.r.problem else "recording"
+        return "problem" if r.problem else "recording"
 
     def refresh(self) -> None:
         st = self.state()
@@ -86,19 +111,8 @@ class Tray:
         except Exception:  # noqa: BLE001
             pass
 
-    def _open_folder(self) -> None:
-        import os
-        import subprocess
-        import sys
-
-        path = str(self.r.s.dir.resolve())
-        if sys.platform == "win32":
-            os.startfile(path)  # noqa: S606
-        else:
-            subprocess.Popen(["xdg-open", path])  # noqa: S603,S607
-
     def run(self, setup) -> None:
-        """Bloklaydi; menyudan "Tugatish" bosilganda yoki stop() chaqirilganda qaytadi."""
+        """Bloklaydi; stop() chaqirilganda qaytadi."""
         def _setup(icon):
             icon.visible = True
             setup()

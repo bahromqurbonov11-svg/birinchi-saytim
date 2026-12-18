@@ -38,6 +38,7 @@ class UiThread:
         import tkinter as tk
 
         self.root = tk.Tk()
+        self.root.title("teach-by-doing-ui")  # asosiy oyna bilan adashmasin (FindWindow)
         self.root.withdraw()
         self._ready.set()
         self.root.after(50, self._poll)

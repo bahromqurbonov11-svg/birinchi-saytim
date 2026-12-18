@@ -27,9 +27,9 @@ class Hotkeys:
     Bitta amalga bir nechta birikma vergul bilan: "printscreen, alt+`".
     """
     screenshot: str = "ctrl+`"  # hudud tanlab skrinshot
-    voice: str = "alt+`"        # ovozli izoh: boshlash / to'xtatish
-    marker: str = "`"           # muammo: 1-bosish — boshladim, 2-bosish — tugatdim
-    # Eslatma: yolg'iz ` band qilinadi — rus tartibida kichik "ё" yozilmaydi (Shift+Ё ishlaydi).
+    voice: str = ""             # ovozli izoh (hozircha o'chiq; yoqish: "alt+`")
+    marker: str = "`"           # muammo: 2 marta bosish — boshladim, yana 2 marta — tugatdim
+    # Bir marta bosilgan ` odatdagidek yoziladi (rus tartibida ё) — dastur uni qaytarib yuboradi.
     pause: str = ""             # standart: faqat paneldagi belgi menyusidan
     quit: str = ""              # standart: faqat paneldagi belgi menyusidan
 
@@ -64,6 +64,11 @@ class Config:
     sensitive_title_words: list[str] = field(
         default_factory=lambda: ["password", "parol", "пароль", "keepass", "1password", "bitwarden", "login", "sign in"]
     )
+    # Muammo tugmasi faqat ikki marta tez bosilganda ishlaydi (bexosdan bosilishdan himoya)
+    problem_double_press: bool = True
+    double_press_seconds: float = 0.45
+    # Muammo boshida va oxirida avtomatik butun ekran skrinshoti
+    problem_screenshots: bool = True
     hotkeys: Hotkeys = field(default_factory=Hotkeys)
 
     @classmethod

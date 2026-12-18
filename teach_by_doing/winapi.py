@@ -115,6 +115,22 @@ def set_dpi_aware() -> None:
 _mutex = None
 
 
+def activate_window(title: str) -> bool:
+    """Shu sarlavhali oynani topib, oldinga chiqarish (yig'ilgan bo'lsa — ochish)."""
+    if not IS_WINDOWS:
+        return False
+    try:  # pragma: no cover
+        user32 = ctypes.windll.user32
+        hwnd = user32.FindWindowW(None, title)
+        if not hwnd:
+            return False
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def single_instance(name: str = "teach-by-doing-single-instance") -> bool:
     """Dastur ikkinchi marta ishga tushmasligi uchun. True = biz birinchimiz."""
     global _mutex

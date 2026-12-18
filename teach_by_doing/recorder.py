@@ -177,7 +177,7 @@ class Recorder:
         else:
             self._save_shot(img, None, ctx)
 
-    def _save_shot(self, img, box, ctx):
+    def _save_shot(self, img, box, ctx, auto: str | None = None):
         self.selecting = False
         if box == "cancel":
             return
@@ -186,6 +186,8 @@ class Recorder:
         try:
             save_image(img, path, box)
             extra = {"region": list(box)} if box else {}
+            if auto:
+                extra["auto"] = auto
             self.s.log("screenshot", file=f"screens/{path.name}", **extra, **ctx)
         except Exception as e:  # noqa: BLE001
             self.s.log("error", where="screenshot", message=str(e))
@@ -222,9 +224,22 @@ class Recorder:
             n = self.s.next_index("problem")
             self.problem = (n, time.time())
             self.s.log("problem_start", n=n, **self._ctx())
+            self.on_change()
+            self._auto_shot("problem_start")  # "oldin" holati
         else:
+            self._auto_shot("problem_end")  # "keyin" holati
             self._end_problem()
-        self.on_change()
+            self.on_change()
+
+    def _auto_shot(self, kind: str) -> None:
+        if not self.cfg.problem_screenshots or self.selecting:
+            return
+        try:
+            img, _origin = grab_screen()
+        except Exception as e:  # noqa: BLE001
+            self.s.log("error", where="screenshot", message=str(e))
+            return
+        self._save_shot(img, None, self._ctx(), auto=kind)
 
     def _end_problem(self, unfinished: bool = False) -> None:
         if self.problem is None:
@@ -262,7 +277,9 @@ class Recorder:
             "quit": self.quit,
         }
         bindings = {spec: actions[name] for name, spec in self.cfg.hotkeys.specs() if name in actions}
-        self._hotkeys = HotkeyManager(bindings)
+        double = {spec for name, spec in self.cfg.hotkeys.specs()
+                  if name == "marker" and self.cfg.problem_double_press}
+        self._hotkeys = HotkeyManager(bindings, double=double, double_seconds=self.cfg.double_press_seconds)
         failed = self._hotkeys.start()
         for spec, why in failed:
             self.s.log("error", where="hotkey", hotkey=spec, message=why)

@@ -66,11 +66,31 @@ def _problems(events: list[dict]) -> list[dict]:
     out, open_ = [], {}
     for e in events:
         if e.get("type") == "problem_start":
-            open_[e.get("n")] = {"n": e.get("n"), "start": e, "end": None}
+            open_[e.get("n")] = {"n": e.get("n"), "start": e, "end": None, "before": None, "after": None}
             out.append(open_[e.get("n")])
         elif e.get("type") == "problem_end" and e.get("n") in open_:
             open_.pop(e.get("n"))["end"] = e
+        elif e.get("type") == "screenshot" and e.get("auto") and open_:
+            cur = list(open_.values())[-1]
+            cur["before" if e["auto"] == "problem_start" else "after"] = e.get("file")
     return out
+
+
+# Shovqin: oynalar orasida yurish va Windowsning o'z elementlari — hisobotga foydasiz
+NOISE_COMBOS = {"Alt+Tab", "Alt+Shift+Tab", "Win+Tab"}
+NOISE_WINDOWS = {"Переключение задач", "Task Switching", "Task View", "Представление задач"}
+NOISE_CLICKS = {"Шеврон уведомления", "Notification Chevron", "Показать скрытые значки", "Show Hidden Icons"}
+
+
+def _noise(e: dict) -> bool:
+    ty = e.get("type")
+    if ty == "hotkey":
+        return e.get("combo") in NOISE_COMBOS
+    if ty == "window":
+        return e.get("window") in NOISE_WINDOWS
+    if ty == "click":
+        return ((e.get("element") or {}).get("name") or "") in NOISE_CLICKS
+    return False
 
 
 def _describe(e: dict) -> str | None:
@@ -103,6 +123,9 @@ def _describe(e: dict) -> str | None:
     if ty == "context":
         text = _describe_context(e.get("changes") or {})
         return f"🎨 {text}" if text else None
+    if ty == "screenshot" and e.get("auto"):
+        when = "muammo boshida — OLDIN" if e["auto"] == "problem_start" else "muammo oxirida — KEYIN"
+        return f"📷 Avto-skrinshot ({when}):\n\n   ![{e['file']}]({e['file']})"
     if ty == "screenshot":
         return f"📷 Skrinshot:\n\n   ![{e['file']}]({e['file']})"
     if ty == "voice_start":
@@ -158,9 +181,13 @@ def build_report(session_dir: Path) -> str:
     out.append(f"# Ish sessiyasi hisoboti — {session_dir.name}\n")
     out.append("> **AI uchun ko'rsatma:** Bu — foydalanuvchining kompyuterdagi haqiqiy ish jarayoni yozuvi. "
                "Uning qanday ishlashini, qaysi dasturlar va tugmalardan foydalanishini o'rganing. "
-               "⚠️ … ✅ oralig'i (🔸 qatorlar) — foydalanuvchi qiynalgan muammo va uni qanday yechgani: "
-               "shu jarayonni sinchiklab o'rganing va tezroq yo'l yoki avtomatlashtirish taklif qiling. "
-               "🎙 izohlar — foydalanuvchining o'z tushuntirishi, ularga alohida e'tibor bering.\n")
+               "⚠️ … ✅ oralig'i (🔸 qatorlar) — foydalanuvchi qiynalgan muammo va uni qanday yechgani. "
+               "Har bir muammo uchun OLDIN va KEYIN skrinshotlarini solishtiring (nima o'zgardi), "
+               "oradagi harakatlardan esa qanday qilinganini tushuning. So'ng: 1) muammoning sababini, "
+               "2) tezroq qo'lda bajarish yo'lini, 3) iloji bo'lsa avtomatlashtirishni (skript, makros, "
+               "uslub/shablon sozlamasi) — aynan o'sha dastur uchun — taklif qiling. "
+               "Takrorlanayotgan ishlarga alohida e'tibor bering. "
+               "🎙 izohlar (bo'lsa) — foydalanuvchining o'z tushuntirishi.\n")
     out.append("## Umumiy ma'lumot\n")
     out.append(f"- Boshlangan: {start}")
     out.append(f"- Davomiyligi: {_fmt_t(duration)}")
@@ -209,7 +236,8 @@ def build_report(session_dir: Path) -> str:
                 span = f"{_fmt_t(st['t'])} → yakunlanmadi"
             else:
                 span = f"{_fmt_t(st['t'])} → {_fmt_t(en['t'])} ({_fmt_dur(en.get('seconds'))})"
-            out.append(f"- #{p['n']} — {span}, {where}")
+            shots = " · ".join(f"{label}: [{f}]({f})" for label, f in (("oldin", p["before"]), ("keyin", p["after"])) if f)
+            out.append(f"- #{p['n']} — {span}, {where}" + (f" · {shots}" if shots else ""))
         for m in markers:
             out.append(f"- #{m.get('n')} — {_fmt_t(m['t'])}, {m.get('app', '?')}: {m.get('window', '')}")
         out.append("")
@@ -222,6 +250,8 @@ def build_report(session_dir: Path) -> str:
     for e in events:
         ty = e.get("type")
         prefix = "🔸 " if in_problem else ""
+        if ty == "window" and _noise(e):
+            continue
         if ty == "window":
             title = _window_title(e)
             if title and e.get("app") == (last_win or (None,))[0]:
@@ -248,7 +278,7 @@ def build_report(session_dir: Path) -> str:
             mark = " 🔸" if in_problem else ""
             out.append(f"\n### [{_fmt_t(e['t'])}]{mark} {e.get('app', '?')} — {title}\n")
             continue
-        if _own_click(e):
+        if _own_click(e) or _noise(e):
             continue
         if ty == "problem_end":
             in_problem = False

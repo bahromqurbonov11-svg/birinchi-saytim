@@ -40,47 +40,53 @@ pip install -r requirements.txt
 
 ## Ishlatish
 
-**`Ishga-tushirish.bat`** ni ikki marta bosing. Hech qanday oyna ochilmaydi — faqat pastki panelda,
-soat yonida kichik belgi paydo bo'ladi (Wi-Fi, ovoz belgilari qatorida):
+Dastur **istalgan dasturda** ishlaydi (InDesign, Photoshop, Illustrator, CorelDRAW, Excel, brauzer…):
+qaysi oyna ochiq, nimaga bosildi, qaysi tugmalar bosildi va ekran qanday ko'rinishda edi — shular yoziladi.
+Word va InDesign uchun bundan tashqari chuqurroq ma'lumot (uslub, shrift, sahifa) olinadi — pastga qarang.
 
-| Belgi | Holat |
+### Oddiy tartib
+
+1. **teach-by-doing** ni oching — kichik oyna chiqadi. **▶ Boshlash** ni bosing. Oyna o'zi yig'iladi,
+   soat yonida belgi yonadi. Odatdagidek ishlayvering.
+2. Muammoni ko'rdingizmi? **`` ` `` ni 2 marta tez bosing** (Esc ostidagi tugma). Dastur shu zahoti
+   ekranni suratga oladi — bu **"oldin"** holati. Belgi 🟠 to'q sariq bo'ladi.
+3. Muammoni odatdagidek tuzating. Har bir bosish va tugma yozib boriladi.
+   Oraliqda qo'shimcha surat kerak bo'lsa — **Ctrl + `** (hududni belgilaysiz).
+4. Tuzatib bo'ldingizmi? Yana **`` ` `` ni 2 marta** bosing — **"keyin"** surati olinadi, belgi yashilga qaytadi.
+   Bir sessiyada bir nechta muammo bo'lishi mumkin.
+5. Ish tugadi: vazifalar panelidagi oynani oching (yoki belgini bosing) → **■ Tugatish**.
+6. **🤖 AI uchun tayyorlash** → bitta ZIP fayl yaratiladi → **📂 Papkani ochish** → faylni nusxalab,
+   AI suhbatiga (Claude, ChatGPT…) joylang va: *"Shu ish jarayonimni o'rgan, qanday tezroq qilsam bo'ladi?"* deb yozing.
+
+ZIP ichida: `report.md` (hisobot — AI uchun ko'rsatma bilan), muammo suratlari va xom yozuv `events.jsonl`.
+Fayllar `sessions\AI uchun\` papkasida saqlanadi.
+
+| Belgi (soat yonida) | Holat |
 |-------|-------|
-| 🟢 yashil nuqta | yozib olinmoqda |
-| ⚪ kulrang nuqta | pauza |
-| 🔴 qizil nuqta | ovozli izoh yozilmoqda |
-| 🟠 to'q sariq nuqta | muammo ustida ishlanmoqda (` bilan tugating) |
+| 🔵 ko'k | tayyor, yozilmayapti |
+| 🟢 yashil | yozilmoqda |
+| 🟠 to'q sariq | muammo ustida ishlanmoqda |
+| ⚪ kulrang | pauza |
 
-Belgini bossangiz, menyu chiqadi: skrinshot, ovozli izoh, muammo boshlash/tugatish, pauza, sessiya papkasi,
-**Tugatish va hisobot**. Windows belgini `^` ichiga yashirsa, uni sudrab panelga chiqarib qo'ying.
+Belgini bir marta bossangiz — oyna ochiladi; o'ng tugma — menyu. Oynani yopsangiz ham yozish to'xtamaydi.
+Windows belgini `^` ichiga yashirsa, uni sudrab panelga chiqarib qo'ying.
 
 ### Tugmalar
 
-Hammasi **bitta tugmada** — Esc ostidagi `` ` `` (rus tartibida **Ё**):
-
 | Tugmalar | Vazifasi |
 |----------|----------|
-| **Ctrl + `** | Skrinshot — hududni sichqoncha bilan belgilaysiz |
-| **Alt + `**  | Ovozli izoh: boshlash / to'xtatish |
-| **`** (yolg'iz) | **Muammo**: ishni boshlashdan oldin bir marta — belgi 🟠 to'q sariq bo'ladi; muammo hal bo'lgach yana bir marta — yashilga qaytadi |
+| **`` ` `` `` ` ``** (2 marta tez) | Muammo: boshlash / tugatish, har safar avtomatik surat |
+| **Ctrl + `** | Qo'shimcha skrinshot — hududni sichqoncha bilan belgilaysiz |
 
-Muammo ochiq turgan vaqtdagi barcha harakatlar (bosishlar, qidiruv, oynalar) hisobotda 🔸 bilan
-belgilanadi va qancha vaqt ketgani yoziladi — AI aynan shu qismni o'rganib, tezroq yo'lni taklif qiladi.
-Tugatish esdan chiqsa, sessiya oxirida "yakunlanmadi" deb yoziladi.
+`` ` `` ni **bir marta** bossangiz — u odatdagidek yoziladi (rus tartibida **ё**): dastur faqat ikki marta
+tez bosishni ushlaydi, bittasini dasturingizga qaytarib yuboradi. Shuning uchun tasodifiy bosish muammo boshlamaydi.
 
-**Diqqat — yolg'iz `` ` `` haqida.** Dastur ishlab turganda bu tugma faqat bizniki bo'ladi:
-- rus tartibida kichik **ё** yozilmaydi (**Shift + Ё** bilan katta Ё ishlaydi);
-- lotin tartibida `` ` `` belgisi yozilmaydi (o‘/g‘ uchun `'` yoki `ʻ` ishlating).
+Ovozli izoh hozircha o'chiq (o'zbekcha nutqni matnga aylantirish hali ishonchli emas).
+Yoqish: `config.toml` da `[hotkeys]` ostida `voice = "alt+`"`.
 
-Bu xalaqit bersa, `config.toml` da `marker = "ctrl+alt+`"` qiling.
-
-Win + ` ni Windows o'zi band qilgan, shuning uchun ishlatilmaydi. Dastur birikmalarni Windowsda
-**band qilib qo'yadi** — ular boshqa dasturga umuman yetib bormaydi (Word/InDesign'da hech narsa
-sodir bo'lmaydi). Biror dastur birikmani allaqachon egallagan bo'lsa (masalan Punto Switcher),
-ishga tushganda bildirishnoma chiqadi va `config.toml` da boshqasini tanlash mumkin. Menyu doim ishlaydi.
-
-PrintScreen ham ishlatish mumkin: `screenshot = "ctrl+`, printscreen"`. Windows 11 da avval
-**Sozlamalar → Maxsus imkoniyatlar → Klaviatura → "Ekran tasvirini ochish uchun Print Screen
-tugmasidan foydalaning"** ni o'chiring.
+Dastur birikmalarni Windowsda **band qilib qo'yadi** — ular boshqa dasturga yetib bormaydi.
+Biror dastur birikmani allaqachon egallagan bo'lsa (masalan Punto Switcher), bildirishnoma chiqadi
+va `config.toml` da boshqasini tanlash mumkin (masalan `marker = "ctrl+alt+`"`). Win + ` ni Windows band qilgan.
 
 ### Hudud tanlab skrinshot
 
@@ -118,12 +124,12 @@ to'liq oflayn ishlash uchun modelni oldindan yuklab, `whisper_model` ga uning pa
 
 - `events.jsonl` — har bir hodisa bitta JSON qator: `window`, `click` (UI Automation element nomi bilan),
   `type` (yig'ilgan matn), `hotkey`, `key`, `file`, `screenshot`, `voice`, `problem_start`/`problem_end`, `pause`/`resume`
-- `screens/screen_NNN.png`, `audio/voice_NNN.wav`
+- `screens/screen_NNN.png` (muammo boshidagi/oxiridagi avtomatik suratlar ham), `audio/voice_NNN.wav`
 - `report.md` — xronologiya, dasturlar bo'yicha guruhlangan, muammo belgilari alohida ro'yxatda
 
-## Word va InDesign
+## Word va InDesign (qo'shimcha chuqur ma'lumot)
 
-Word yoki InDesign oldinda bo'lsa, dastur ular bilan COM (rasmiy boshqaruv yo'li) orqali "gaplashadi":
+Boshqa dasturlarda ham hammasi yoziladi; Word yoki InDesign oldinda bo'lsa esa, dastur ular bilan COM (rasmiy boshqaruv yo'li) orqali "gaplashadi":
 
 - **Fayllar aniq:** ochildi, yangi hujjat, saqlandi, boshqa nom bilan saqlandi, yopildi.
 - **Har bosish, tugma birikmasi va Enter dan keyin** — nima o'zgargani: tanlangan narsa (matn / rasm / ramka),
@@ -152,6 +158,7 @@ Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.tom
 - [x] 5½. Paneldagi belgi, kamyob tugmalar, hudud tanlab skrinshot
 - [x] 6. Word / InDesign integratsiyasi (COM): aniq fayl hodisalari, uslub, shrift, sahifa
 - [x] 7. Paketlash: `.exe` (PyInstaller), GitHub Actions'da Windows testlari, `--selftest`, Releases
+- [x] 8. Oyna (Boshlash / Tugatish / AI uchun ZIP), muammo — ` ikki marta + avtomatik "oldin/keyin" suratlari
 
 ## Qarorlar
 

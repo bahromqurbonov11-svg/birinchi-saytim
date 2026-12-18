@@ -1,6 +1,6 @@
 """Buyruqlar qatori.
 
-    pythonw -m teach_by_doing              # belgi bilan, ko'rinmas rejim (standart)
+    pythonw -m teach_by_doing              # oyna + belgi (standart)
     python  -m teach_by_doing --console    # konsolda, belgisiz (sozlash uchun)
     python  -m teach_by_doing report <papka>
     python  -m teach_by_doing transcribe <papka>
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-import threading
 import traceback
 from pathlib import Path
 
@@ -53,38 +52,45 @@ def _failed_text(failed) -> str:
 
 
 def cmd_record_tray(cfg: Config) -> int:
+    """Oynali rejim: oyna (Boshlash/Tugatish/AI uchun) + soat yonidagi belgi."""
     from . import winapi
-    from .events import Session
+    from .controller import Controller
     from .overlay import UiThread
-    from .recorder import Recorder
     from .tray import Tray
+    from .window import TITLE, MainWindow
 
     if not winapi.single_instance():
-        return 0  # allaqachon ishlayapti — ikkinchi belgi kerak emas
+        winapi.activate_window(TITLE)  # allaqachon ishlayapti — o'sha oynani ko'rsatamiz
+        return 0
     winapi.set_dpi_aware()
-    session = Session(cfg.sessions_dir)
     try:
-        rec = Recorder(cfg, session)
-        rec.ui = UiThread()
-        tray = Tray(rec)
-        rec.notify = tray.notify
-        rec.on_change = tray.refresh
+        ui = UiThread()
+        ctl = Controller(cfg, ui)
+        holder: dict = {}
 
-        def setup():
-            failed = rec.start()
-            if failed:
-                tray.notify(_failed_text(failed))
-            # "Tugatish" bosilganda belgini yopamiz
-            threading.Thread(target=lambda: (rec.stop_event.wait(), tray.stop()), daemon=True).start()
+        def show_window():
+            win = holder.get("win")
+            if win is not None:
+                ui.call(win.show)
 
-        tray.run(setup)
-        rec.stop()
-        rec.ui.stop()
-        _finish(cfg, session)
+        tray = Tray(ctl, show_window=show_window)
+        ctl.notify = tray.notify
+        ctl.on_quit = tray.stop
+        ctl.subscribe(tray.refresh)
+
+        def make_window():
+            win = MainWindow(ui.root, ctl, ui)
+            holder["win"] = win
+            ctl.subscribe(lambda: ui.call(win.refresh))
+
+        tray.run(lambda: ui.call(make_window))
+        if ctl.state == "recording":  # masalan, Windows o'chayotganda
+            ctl.finish()
+        ui.stop()
     except Exception:  # noqa: BLE001
         # pythonw da konsol yo'q — xatoni faylga yozamiz
-        (session.dir / "error.log").write_text(traceback.format_exc(), encoding="utf-8")
-        session.close()
+        cfg.sessions_dir.mkdir(parents=True, exist_ok=True)
+        (cfg.sessions_dir / "error.log").write_text(traceback.format_exc(), encoding="utf-8")
         return 1
     return 0
 

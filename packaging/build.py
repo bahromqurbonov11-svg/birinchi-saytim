@@ -69,12 +69,11 @@ def main() -> int:
     shutil.copy(ROOT / "config.example.toml", app / "config.example.toml")
     (app / "O'QING.txt").write_text(
         "teach-by-doing\r\n\r\n"
-        "1. teach-by-doing.exe ni ikki marta bosing.\r\n"
-        "2. Soat yonida yashil nuqta paydo bo'ladi - yozib olish boshlandi.\r\n"
-        "3. Ctrl+` skrinshot, Alt+` ovozli izoh, ` (yolg'iz) muammo: boshlash / tugatish.\r\n"
-        "   (` - Esc ostidagi tugma, rus tartibida E bilan nuqtalar)\r\n"
-        "4. Tugatish: belgini bosing -> 'Tugatish va hisobot'.\r\n"
-        "5. Natija: shu papkadagi sessions\\ ichida (report.md).\r\n\r\n"
+        "1. teach-by-doing.exe ni oching -> oynada 'Boshlash' ni bosing (oyna yig'iladi).\r\n"
+        "2. Muammo: ` ni 2 marta tez bosing (Esc ostidagi tugma) -> 'oldin' surati olinadi.\r\n"
+        "   Tuzating. Tugagach yana 2 marta ` -> 'keyin' surati. Ctrl+` - qo'shimcha skrinshot.\r\n"
+        "3. Oynada 'Tugatish' -> 'AI uchun tayyorlash' -> 'Papkani ochish'.\r\n"
+        "4. ZIP faylni AI suhbatiga joylang.\r\n\r\n"
         "Sozlash: config.example.toml ni config.toml deb nusxalang.\r\n",
         encoding="utf-8",
     )

@@ -7,13 +7,14 @@ app_integration = true     # Word/InDesign: uslub, shrift, fayllar
 transcribe = false
 whisper_model = "base"      # yoki lokal model papkasi
 whisper_language = ""       # "" = avtomatik; "uz", "ru", "en"
+problem_double_press = true # muammo tugmasi faqat 2 marta tez bosilganda ishlaydi
+double_press_seconds = 0.45
+problem_screenshots = true  # muammo boshida va oxirida avtomatik surat
 
 [hotkeys]
 # Kamyob birikmalar: hammasi Esc ostidagi ` (Ё) tugmasida. Bo'sh = o'chiq.
 screenshot = "ctrl+`"  # hudud tanlab skrinshot; vergul = bir nechta birikma, masalan "ctrl+`, printscreen"
-voice = "alt+`"        # ovozli izoh boshlash/to'xtatish
-marker = "`"           # muammo: 1-bosish boshlandi, 2-bosish tugadi
-                       # (yolg'iz ` band bo'ladi: rus tartibida kichik "ё" yozilmaydi;
-                       #  kerak bo'lsa "ctrl+alt+`" qiling)
+voice = ""             # ovozli izoh (hozircha o'chiq; yoqish: "alt+`")
+marker = "`"           # muammo: ` ` (2 marta) boshlash, yana 2 marta tugatish; bitta ` odatdagidek yoziladi
 pause = ""             # paneldagi belgi menyusida bor
 quit = ""              # paneldagi belgi menyusida bor

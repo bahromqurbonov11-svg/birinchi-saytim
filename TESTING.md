@@ -10,22 +10,20 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] Ctrl+S -> `hotkey` + `file: save`
 - [ ] **Maxfiylik:** brauzerda parol maydoniga yozish -> faqat `"redacted": true`, matn YO'Q
 
-## 2–3-bosqich — belgi, tugmalar, skrinshot, ovoz
-- [ ] `Ishga-tushirish.bat` -> hech qanday oyna yo'q, soat yonida yashil nuqtali belgi
-- [ ] Ikkinchi marta ishga tushirish -> ikkinchi belgi paydo BO'LMAYDI
-- [ ] Bildirishnoma "tugmalar band" chiqmadi (chiqsa — qaysi biri, shu yerga yozing)
-- [ ] Ctrl+` -> ekran xiralashadi; hudud chizish -> `screens/screen_001.png` faqat shu hudud
-- [ ] Bir marta bosish -> butun ekran; Esc -> hech narsa saqlanmaydi
-- [ ] 2 monitor bo'lsa: ikkalasida ham hudud tanlash ishlaydimi?
-- [ ] Ekran masshtabi 125%/150% bo'lsa: kesilgan joy aynan belgilangan joymi?
-- [ ] Alt+` -> belgi qizil; gapirish; yana Alt+` -> yashil, `audio/voice_001.wav` eshitiladi
-- [ ] ` -> belgi to'q sariq (`problem_start`); biror ish; yana ` -> yashil (`problem_end`, soniyalar bilan)
-- [ ] Hisobotda muammo oralig'idagi qatorlar 🔸 bilan, "Muammolar (qisqacha)" da davomiyligi bor
-- [ ] Muammo ochiq holda "Tugatish" -> hisobotda "yakunlanmadi"
-- [ ] Word/InDesign'da Ctrl+`, Alt+`, ` bosilganda dasturning o'zida hech narsa sodir bo'lmaydi, matnga ` tushmaydi
-- [ ] Rus tartibida Shift+Ё katta Ё yozadi (kichik ё — dastur ishlaganda yozilmaydi, bu kutilgan)
-- [ ] Menyu -> Pauza -> belgi kulrang, hech narsa yozilmaydi; qayta -> yashil
-- [ ] Menyu -> "Sessiya papkasini ochish" ishlaydi
+## 8-bosqich — oyna, ikki marta bosish, AI uchun ZIP (v0.9)
+- [ ] Dasturni ochish -> oyna "Tayyor" + ko'k belgi soat yonida
+- [ ] Ikkinchi marta ochish -> yangi oyna EMAS, borini oldinga chiqaradi
+- [ ] "Boshlash" -> oyna yig'iladi, belgi yashil; bildirishnoma "tugmalar band" chiqmadi
+- [ ] ` ni BIR marta bosish -> matnga ` (yoki rus tartibida ё) yoziladi, muammo boshlanmaydi
+- [ ] ` ni 2 marta tez bosish -> belgi to'q sariq, `screens/` da butun ekran surati paydo bo'ladi
+- [ ] Ctrl+` -> hudud tanlash; Esc -> bekor
+- [ ] Yana ` ` -> belgi yashil, ikkinchi surat
+- [ ] Belgini bir marta bosish -> oyna ochiladi; o'ng tugma -> menyu
+- [ ] Oynani X bilan yopish yozish paytida -> yozish to'xtamaydi
+- [ ] "Tugatish" -> "Sessiya tugadi"; "AI uchun tayyorlash" -> "Papkani ochish" -> Explorer ZIP belgilangan holda ochiladi
+- [ ] ZIP ichida report.md, events.jsonl, screens/ (muammo suratlari "oldin/keyin")
+- [ ] "Yangi sessiya" -> yana yozish boshlanadi
+- [ ] Ekran masshtabi 125%/150% va 2 monitor: suratlar to'g'ri
 
 ## 4-bosqich — hisobot
 - [ ] Menyu -> "Tugatish va hisobot" -> belgi yo'qoladi, `report.md` yaratiladi
