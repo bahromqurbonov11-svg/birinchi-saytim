@@ -31,7 +31,7 @@ class Recorder:
         self.voice.on_auto_stop = self._voice_done
         self.text = TextBuffer(self._emit_text, self._text_allowed, cfg.text_flush_seconds)
         self._own_combos = set()
-        for spec in cfg.hotkeys.bindings().values():
+        for _name, spec in cfg.hotkeys.specs():
             try:
                 self._own_combos.add(hotkey_to_combo(spec))
             except ValueError:
@@ -239,7 +239,7 @@ class Recorder:
             "pause": self.toggle_pause,
             "quit": self.quit,
         }
-        bindings = {spec: actions[name] for name, spec in self.cfg.hotkeys.bindings().items() if name in actions}
+        bindings = {spec: actions[name] for name, spec in self.cfg.hotkeys.specs() if name in actions}
         self._hotkeys = HotkeyManager(bindings)
         failed = self._hotkeys.start()
         for spec, why in failed:

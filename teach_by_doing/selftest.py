@@ -121,12 +121,12 @@ def _hotkeys():
     from .config import Hotkeys
     from .hotkeys import HotkeyManager
 
-    specs = Hotkeys().bindings()
-    mgr = HotkeyManager({spec: (lambda: None) for spec in specs.values()})
+    specs = {spec: name for name, spec in Hotkeys().specs()}
+    mgr = HotkeyManager({spec: (lambda: None) for spec in specs})
     failed = mgr.start()
     mgr.stop()
     bad = dict(failed)
-    parts = [f"{spec}: {bad.get(spec, 'ok')}" for spec in specs.values()]
+    parts = [f"{spec}: {bad.get(spec, 'ok')}" for spec in specs]
     if bad:
         raise RuntimeError("; ".join(parts))
     return "; ".join(parts)

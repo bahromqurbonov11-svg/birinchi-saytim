@@ -24,15 +24,23 @@ class Hotkeys:
 
     Windowsda RegisterHotKey orqali band qilinadi — boshqa dasturga yetib bormaydi.
     Bo'sh qator = o'chirilgan. Format: "alt+`", "ctrl+shift+f9", "ctrl+alt+`".
+    Bitta amalga bir nechta birikma vergul bilan: "printscreen, alt+`".
     """
-    screenshot: str = "alt+`"   # hudud tanlab skrinshot
+    screenshot: str = "printscreen, alt+`"   # hudud tanlab skrinshot (Alt+` — zaxira)
     voice: str = "ctrl+`"       # ovozli izoh: boshlash / to'xtatish
     marker: str = "ctrl+alt+`"  # "shu yerda qiynaldim" (Win+` ni Windows band qilgan)
     pause: str = ""             # standart: faqat paneldagi belgi menyusidan
     quit: str = ""              # standart: faqat paneldagi belgi menyusidan
 
     def bindings(self) -> dict[str, str]:
+        """{amal: "birikma[, birikma]"} — faqat yoqilganlari."""
         return {k: v for k, v in vars(self).items() if v}
+
+    def specs(self) -> list[tuple[str, str]]:
+        """[(amal, bitta_birikma), ...] — vergul bilan ajratilganlar alohida."""
+        from .keys import split_specs
+
+        return [(name, one) for name, value in self.bindings().items() for one in split_specs(value)]
 
 
 @dataclass

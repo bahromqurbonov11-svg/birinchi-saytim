@@ -10,7 +10,7 @@ whisper_language = ""       # "" = avtomatik; "uz", "ru", "en"
 
 [hotkeys]
 # Kamyob birikmalar: hammasi Esc ostidagi ` (Ё) tugmasida. Bo'sh = o'chiq.
-screenshot = "alt+`"   # hudud tanlab skrinshot
+screenshot = "printscreen, alt+`"   # hudud tanlab skrinshot; vergul = bir nechta birikma
 voice = "ctrl+`"       # ovozli izoh boshlash/to'xtatish
 marker = "ctrl+alt+`"  # muammo belgisi (Win+` ni Windows band qilgan)
 pause = ""             # paneldagi belgi menyusida bor

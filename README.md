@@ -47,11 +47,12 @@ Belgini bossangiz, menyu chiqadi: skrinshot, ovozli izoh, muammo belgisi, pauza,
 
 ### Tugmalar
 
-Hammasi **bitta tugmada** — Esc ostidagi `` ` `` (rus tartibida **Ё**), faqat oldidagisi har xil:
+Skrinshot — **PrintScreen**. Qolganlari (va skrinshot zaxirasi) **bitta tugmada** — Esc ostidagi
+`` ` `` (rus tartibida **Ё**), faqat oldidagisi har xil:
 
 | Tugmalar | Vazifasi |
 |----------|----------|
-| **Alt + `**   | Skrinshot — hududni sichqoncha bilan belgilaysiz |
+| **PrintScreen** (yoki **Alt + `**) | Skrinshot — hududni sichqoncha bilan belgilaysiz |
 | **Ctrl + `**  | Ovozli izoh: boshlash / to'xtatish |
 | **Ctrl + Alt + `** | "Shu yerda qiynaldim" belgisi |
 
@@ -63,11 +64,18 @@ Bundan tashqari dastur ularni Windowsda **band qilib qo'yadi** — ular boshqa d
 Agar biror dastur birikmani allaqachon egallagan bo'lsa, ishga tushganda bildirishnoma chiqadi
 va `config.toml` da boshqasini tanlash mumkin (masalan `"ctrl+shift+f9"`). Menyu doim ishlaydi.
 
+**PrintScreen haqida.** Windows 11 standart holatda PrintScreen bilan o'zining "Qirqish vositasi"ni ochadi.
+Bildirishnoma "PrintScreen band" desa: **Sozlamalar → Maxsus imkoniyatlar → Klaviatura →
+"Ekran tasvirini ochish uchun Print Screen tugmasidan foydalaning"** ni o'chiring va dasturni qayta ishga
+tushiring (Lightshot, Greenshot, OneDrive kabi dasturlar ham PrintScreen'ni egallashi mumkin).
+Shungacha **Alt + `** ishlayveradi. Ba'zi noutbuklarda PrtSc ni **Fn** bilan bosish kerak.
+Alt + PrintScreen (faol oynani nusxalash) Windowsda o'z holicha qoladi.
+
 ### Hudud tanlab skrinshot
 
 ![Hudud tanlash](docs/hudud-tanlash.png)
 
-Alt + ` bosilganda ekran "muzlaydi" va xiralashadi:
+PrintScreen (yoki Alt + `) bosilganda ekran "muzlaydi" va xiralashadi:
 - sichqonchani bosib, tortib qo'yib yuboring — faqat shu hudud saqlanadi;
 - shunchaki bir marta bosing — butun ekran saqlanadi;
 - Esc yoki o'ng tugma — bekor qilish.

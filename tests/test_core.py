@@ -55,7 +55,11 @@ def test_hotkey_parsing():
     assert hotkey_to_combo("ctrl+`") == "Ctrl+`"
     assert hotkey_to_pynput("win+`") == "<cmd>+`"
     assert combo_string({"Shift", "Ctrl"}, "S") == "Ctrl+Shift+S"
-    for bad in ("`", "alt+", "hyper+x", "alt+nosuchkey"):
+    assert parse_hotkey("printscreen") == (set(), 0x2C)
+    assert parse_hotkey("PrtSc") == (set(), 0x2C)
+    assert hotkey_to_combo("printscreen") == "PrintScreen"
+    assert hotkey_to_pynput("printscreen") == "<print_screen>"
+    for bad in ("`", "a", "f5", "alt+", "hyper+x", "alt+nosuchkey"):
         try:
             parse_hotkey(bad)
         except ValueError:
@@ -66,12 +70,18 @@ def test_hotkey_parsing():
 def test_default_hotkeys_are_rare_two_key_combos():
     from teach_by_doing.config import Hotkeys
 
-    b = Hotkeys().bindings()
-    assert set(b) == {"screenshot", "voice", "marker"}
-    combos = [parse_hotkey(x) for x in b.values()]
-    assert all(vk == 0xC0 for _, vk in combos)  # hammasi bitta tugmada
+    from teach_by_doing.keys import hotkey_label
+
+    hk = Hotkeys()
+    assert set(hk.bindings()) == {"screenshot", "voice", "marker"}
+    specs = hk.specs()
+    assert ("screenshot", "printscreen") in specs and ("screenshot", "alt+`") in specs
+    combos = [parse_hotkey(s) for _, s in specs]
+    backtick = [c for c in combos if c[1] == 0xC0]
+    assert len(backtick) == 3  # zaxiralar bitta tugmada: Alt+`, Ctrl+`, Ctrl+Alt+`
     assert all("Win" not in mods for mods, _ in combos)  # Win+` ni Windows band qilgan
-    assert len({frozenset(m) for m, _ in combos}) == 3  # hammasi har xil
+    assert len({frozenset(m) for m, _ in backtick}) == 3  # hammasi har xil
+    assert hotkey_label(hk.screenshot) == "PrintScreen / Alt+`"
 
 
 class K:
@@ -217,3 +227,20 @@ def test_config_paths_relative_to_app_dir(tmp_path, monkeypatch):
     cfg = Config.load()
     assert cfg.sessions_dir == exe_dir / "yozuvlar"
     assert cfg.hotkeys.voice == "ctrl+shift+f9"
+
+
+def test_failed_printscreen_hint():
+    from teach_by_doing.cli import _failed_text
+
+    t = _failed_text([("printscreen", "band")])
+    assert "Print Screen" in t and "Alt+`" in t
+    assert "Print Screen" not in _failed_text([("ctrl+`", "band")])
+
+
+def test_printscreen_not_logged_as_text(tmp_path, monkeypatch):
+    monkeypatch.setattr("teach_by_doing.winapi.focused_is_password", lambda: False)
+    s = Session(tmp_path, "ps")
+    r = Recorder(Config(), s)
+    r.on_press(K(name="print_screen", vk=0x2C))
+    s.close()
+    assert read_events(s.events_path) == []
