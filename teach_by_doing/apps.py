@@ -182,10 +182,20 @@ class InDesignAdapter(Adapter):
                 ctx["font"] = font.replace("\t", " ") if font else None
                 size = _safe(lambda: float(first.PointSize))
                 ctx["size"] = round(size, 1) if size is not None else None
+                ctx["lines"] = self._lines(first)
             else:
                 ctx["selection"] = "obyekt" if len(items) == 1 else f"{len(items)} ta obyekt"
                 ctx["object_style"] = _name(_safe(lambda: first.AppliedObjectStyle))
         return {k: v for k, v in ctx.items() if v is not None}
+
+
+    @staticmethod
+    def _lines(text) -> str:
+        """Abzas chiziqlari / hoshiyasi (Абзацные линии, обводка) — bor bo'lsa nomi."""
+        parts = [label for attr, label in (("RuleAbove", "tepada chiziq"), ("RuleBelow", "pastda chiziq"),
+                                           ("ParagraphBorderOn", "hoshiya"))
+                 if _safe(lambda a=attr: bool(getattr(text, a)), False)]
+        return ", ".join(parts) or "yo'q"
 
 
 ADAPTERS = (WordAdapter, InDesignAdapter)

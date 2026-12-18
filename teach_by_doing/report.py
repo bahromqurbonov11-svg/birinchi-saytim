@@ -23,6 +23,7 @@ FILE_ACTIONS = {
 CONTEXT_LABELS = [
     ("selection", "Tanlangan"), ("style", "Uslub"), ("char_style", "Belgi uslubi"),
     ("object_style", "Obyekt uslubi"), ("font", "Shrift"), ("size", "O'lcham"), ("page", "Sahifa"),
+    ("lines", "Chiziq"),
 ]
 
 
@@ -104,6 +105,8 @@ def _describe(e: dict) -> str | None:
         return f"🎨 {text}" if text else None
     if ty == "screenshot":
         return f"📷 Skrinshot:\n\n   ![{e['file']}]({e['file']})"
+    if ty == "voice_start":
+        return f"🎙 Ovozli izoh boshlandi → {e.get('file', '')} (quyidagi harakatlar shu izoh bilan tushuntirilgan)"
     if ty == "voice":
         text = e.get("transcript")
         line = f"🎙 Ovozli izoh ({e.get('seconds', '?')} s): [{e['file']}]({e['file']})"

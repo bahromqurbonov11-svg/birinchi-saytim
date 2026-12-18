@@ -1,6 +1,6 @@
 [project]
 name = "teach-by-doing"
-version = "0.8.2"
+version = "0.8.3"
 requires-python = ">=3.11"
 description = "Ish jarayonini yozib olib, AI o'rganishi uchun report.md tayyorlaydi"
 

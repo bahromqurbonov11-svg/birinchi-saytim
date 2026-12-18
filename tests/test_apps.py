@@ -77,14 +77,15 @@ def test_word_not_running():
 # ---------------- InDesign ----------------
 def test_indesign_text_and_frame_selection():
     text = Obj(AppliedParagraphStyle=Obj(Name="Sarlavha"), AppliedCharacterStyle=Obj(Name="[None]"),
-               AppliedFont=Obj(Name="Minion Pro\tRegular"), PointSize=12.0)
+               AppliedFont=Obj(Name="Minion Pro\tRegular"), PointSize=12.0,
+               RuleAbove=False, RuleBelow=True, ParagraphBorderOn=False)
     doc = Obj(Name="Jurnal.indd", FullName=r"D:\Maket\Jurnal.indd", Modified=True)
     app = Obj(Documents=Coll([doc]), ActiveDocument=doc,
               ActiveWindow=Obj(ActivePage=Obj(Name="5")), Selection=(text,))
     ad = InDesignAdapter(get_app=lambda p: app)
     assert ad.documents() == {r"D:\Maket\Jurnal.indd": {"name": "Jurnal.indd", "saved": False}}
     assert ad.context() == {"doc": "Jurnal.indd", "page": "5", "selection": "matn", "style": "Sarlavha",
-                            "font": "Minion Pro Regular", "size": 12.0}
+                            "font": "Minion Pro Regular", "size": 12.0, "lines": "pastda chiziq"}
 
     frame = Obj(AppliedObjectStyle=Obj(Name="Rasm ramkasi"))
     app.Selection = (frame, frame)
