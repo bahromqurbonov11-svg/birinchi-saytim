@@ -19,8 +19,8 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] 2 monitor bo'lsa: ikkalasida ham hudud tanlash ishlaydimi?
 - [ ] Ekran masshtabi 125%/150% bo'lsa: kesilgan joy aynan belgilangan joymi?
 - [ ] Ctrl+` -> belgi qizil; gapirish; yana Ctrl+` -> yashil, `audio/voice_001.wav` eshitiladi
-- [ ] Win+` -> `marker` hodisasi, Start menyusi ochilMAYDI
-- [ ] Word/InDesign'da Alt+`, Ctrl+`, Win+` bosilganda dasturning o'zida hech narsa sodir bo'lmaydi
+- [ ] Ctrl+Alt+` -> `marker` hodisasi
+- [ ] Word/InDesign'da Alt+`, Ctrl+`, Ctrl+Alt+` bosilganda dasturning o'zida hech narsa sodir bo'lmaydi
 - [ ] Menyu -> Pauza -> belgi kulrang, hech narsa yozilmaydi; qayta -> yashil
 - [ ] Menyu -> "Sessiya papkasini ochish" ishlaydi
 

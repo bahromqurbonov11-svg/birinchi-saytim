@@ -23,11 +23,11 @@ class Hotkeys:
     """Kamyob ikki tugmali birikmalar. Hammasi bitta tugmada: ` (Esc ostidagi, rus tartibida Ё).
 
     Windowsda RegisterHotKey orqali band qilinadi — boshqa dasturga yetib bormaydi.
-    Bo'sh qator = o'chirilgan. Format: "alt+`", "ctrl+shift+f9", "win+`".
+    Bo'sh qator = o'chirilgan. Format: "alt+`", "ctrl+shift+f9", "ctrl+alt+`".
     """
     screenshot: str = "alt+`"   # hudud tanlab skrinshot
     voice: str = "ctrl+`"       # ovozli izoh: boshlash / to'xtatish
-    marker: str = "win+`"       # "shu yerda qiynaldim" belgisi
+    marker: str = "ctrl+alt+`"  # "shu yerda qiynaldim" (Win+` ni Windows band qilgan)
     pause: str = ""             # standart: faqat paneldagi belgi menyusidan
     quit: str = ""              # standart: faqat paneldagi belgi menyusidan
 

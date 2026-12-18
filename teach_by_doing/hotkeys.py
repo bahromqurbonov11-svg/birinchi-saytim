@@ -97,3 +97,5 @@ class HotkeyManager:
             import ctypes
 
             ctypes.windll.user32.PostThreadMessageW(self._tid, WM_QUIT, 0, 0)
+            if self._thread is not None:
+                self._thread.join(2)  # birikmalar to'liq bo'shatilsin

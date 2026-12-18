@@ -3,15 +3,30 @@
 Windows'da ishlayotganingizda harakatlaringizni yozib oladi va sessiya oxirida
 AI o'qib o'rganishi uchun `report.md` tayyorlaydi. **Hech narsa internetga yuborilmaydi.**
 
-## O'rnatish (Windows, Python 3.11+)
+## O'rnatish
+
+### Oddiy yo'l — tayyor dastur (Python kerak emas)
+
+1. [**Releases**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/releases) sahifasidan eng yangi
+   `teach-by-doing-…-windows.zip` ni yuklab oling.
+2. ZIP ni istalgan papkaga oching (masalan `Hujjatlar\teach-by-doing`).
+3. `teach-by-doing.exe` ni ikki marta bosing.
+
+Windows "noma'lum noshir" deb ogohlantirishi mumkin (dastur raqamli imzolanmagan):
+**Batafsil → Baribir ishga tushirish**. Sozlamalar (`config.toml`) va yozuvlar (`sessions\`) shu papkada saqlanadi.
+Ovozni matnga aylantirish (Whisper) tayyor dasturga kirmaydi — kerak bo'lsa, quyidagi yo'ldan foydalaning.
+
+### Dasturchi yo'li — manba koddan (Python 3.11+)
 
 ```bat
-git clone <repo-url>
+git clone https://github.com/bahromqurbonov11-svg/birinchi-saytim teach-by-doing
 cd teach-by-doing
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+`.exe` ni o'zingiz yig'ish: `pip install pyinstaller` va `python packaging\build.py`.
 
 ## Ishlatish
 
@@ -35,7 +50,10 @@ Hammasi **bitta tugmada** — Esc ostidagi `` ` `` (rus tartibida **Ё**), faqat
 |----------|----------|
 | **Alt + `**   | Skrinshot — hududni sichqoncha bilan belgilaysiz |
 | **Ctrl + `**  | Ovozli izoh: boshlash / to'xtatish |
-| **Win + `**   | "Shu yerda qiynaldim" belgisi |
+| **Ctrl + Alt + `** | "Shu yerda qiynaldim" belgisi |
+
+Win + ` ham sinab ko'rilgan, lekin uni Windows o'zi band qilgan (GitHub'dagi Windows sinovi ko'rsatdi),
+shuning uchun muammo belgisi uchun Ctrl + Alt + ` tanlandi.
 
 Nega aynan shular: Word, InDesign, Photoshop, brauzer va Windowsning o'zi bu birikmalarni ishlatmaydi.
 Bundan tashqari dastur ularni Windowsda **band qilib qo'yadi** — ular boshqa dasturga umuman yetib bormaydi.
@@ -111,7 +129,7 @@ Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.tom
 - [x] 5. Whisper (oflayn) transkripsiya — `faster-whisper`, CPU, int8
 - [x] 5½. Paneldagi belgi, kamyob tugmalar, hudud tanlab skrinshot
 - [x] 6. Word / InDesign integratsiyasi (COM): aniq fayl hodisalari, uslub, shrift, sahifa
-- [ ] 7. Paketlash (.exe)
+- [x] 7. Paketlash: `.exe` (PyInstaller), GitHub Actions'da Windows testlari, `--selftest`, Releases
 
 ## Qarorlar
 
@@ -145,6 +163,12 @@ Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.tom
    oxirgi ro'yxatdan o'tgani ishlatiladi.
 10. Admin huquqi bilan ishlayotgan dasturlar ichidagi harakatlar, agar teach-by-doing oddiy rejimda ishlasa,
    Windows tomonidan bloklanishi mumkin.
+
+## Avtomatik yig'ish (GitHub Actions)
+
+Har `main` ga yuklashda GitHub'ning Windows kompyuterida: testlar → `.exe` yig'iladi →
+`teach-by-doing.exe --selftest` bilan o'zini tekshiradi (belgi, tugmalar, ovoz kutubxonalari, UIA, COM).
+Natija **Actions** sahifasida jadval ko'rinishida. `v0.7.0` kabi teg qo'yilsa — ZIP Releases ga chiqadi.
 
 ## Testlar
 

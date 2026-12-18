@@ -69,7 +69,8 @@ def test_default_hotkeys_are_rare_two_key_combos():
     b = Hotkeys().bindings()
     assert set(b) == {"screenshot", "voice", "marker"}
     combos = [parse_hotkey(x) for x in b.values()]
-    assert all(len(mods) == 1 and vk == 0xC0 for mods, vk in combos)
+    assert all(vk == 0xC0 for _, vk in combos)  # hammasi bitta tugmada
+    assert all("Win" not in mods for mods, _ in combos)  # Win+` ni Windows band qilgan
     assert len({frozenset(m) for m, _ in combos}) == 3  # hammasi har xil
 
 

@@ -132,6 +132,18 @@ def _hotkeys():
     return "; ".join(parts)
 
 
+@check("muqobil birikmalar (ma'lumot uchun)", critical=False)
+def _probe():
+    """Kelajakda tanlash uchun: qaysi birikmalarni Windows band qilmagan."""
+    from .hotkeys import HotkeyManager
+
+    candidates = ["ctrl+alt+`", "ctrl+shift+`", "alt+shift+`", "win+`", "win+f9", "ctrl+alt+f9", "alt+f12"]
+    mgr = HotkeyManager({c: (lambda: None) for c in candidates})
+    bad = dict(mgr.start())
+    mgr.stop()
+    return "; ".join(f"{c}: {'BAND' if c in bad else 'ok'}" for c in candidates)
+
+
 @check("hisobot yaratish")
 def _report():
     import tempfile
