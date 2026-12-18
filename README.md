@@ -5,7 +5,14 @@ AI o'qib o'rganishi uchun `report.md` tayyorlaydi. **Hech narsa internetga yubor
 
 ## O'rnatish
 
-### Oddiy yo'l — tayyor dastur (Python kerak emas)
+### Eng oson yo'l — o'rnatish fayli
+
+`teach-by-doing-…-setup.exe` ni yuklab oling (Releases yoki Actions → **Artifacts** → `teach-by-doing-setup`)
+va ishga tushiring: "Далее → Установить → Готово". Admin huquqi kerak emas.
+Start menyusi va ish stolida yorliq paydo bo'ladi; xohlasangiz Windows bilan birga ishga tushadi.
+Yozuvlar: **Документы\\teach-by-doing\\sessions**. O'chirish: "Программы и компоненты" (yozuvlar saqlanib qoladi).
+
+### Oddiy yo'l — o'rnatishsiz (portable)
 
 1. `teach-by-doing-…-windows.zip` ni yuklab oling:
    - [**Releases**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/releases) sahifasidan, yoki

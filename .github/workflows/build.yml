@@ -36,6 +36,33 @@ jobs:
       - run: pip install -r requirements.txt pyinstaller
       - run: python packaging/build.py
 
+      - name: O'rnatish faylini yig'ish (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $ver = python -c "import teach_by_doing; print(teach_by_doing.__version__)"
+          & $iscc "/DMyVersion=$ver" "/DSourceDir=$PWD\dist\teach-by-doing" "/DOutDir=$PWD\dist" "/DIconFile=$PWD\build\icon.ico" packaging\installer.iss
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: O'rnatuvchini sinash (o'rnatish -> ishga tushirish -> o'chirish)
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\*-setup.exe | Select-Object -First 1).FullName
+          Write-Host "O'rnatuvchi: $setup ($([math]::Round((Get-Item $setup).Length/1MB,1)) MB)"
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$PWD\install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log; Write-Error "O'rnatish xatosi: $($p.ExitCode)"; exit 1 }
+          $app = "$env:LOCALAPPDATA\Programs\teach-by-doing"
+          if (-not (Test-Path "$app\teach-by-doing.exe")) { Write-Error ".exe o'rnatilmadi"; exit 1 }
+          Write-Host "config.toml:"; Get-Content "$app\config.toml"
+          if (-not (Select-String -Path "$app\config.toml" -Pattern "teach-by-doing\\sessions" -Quiet)) { Write-Error "config.toml noto'g'ri"; exit 1 }
+          $s = Start-Process "$app\teach-by-doing.exe" -ArgumentList '--selftest', "$PWD\selftest-installed.json" -Wait -PassThru
+          if ($s.ExitCode -ne 0) { Get-Content selftest-installed.json; Write-Error "O'rnatilgan dastur tekshiruvdan o'tmadi"; exit 1 }
+          $u = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          Start-Sleep -Seconds 3
+          if (Test-Path "$app\teach-by-doing.exe") { Write-Error "O'chirilmadi"; exit 1 }
+          Write-Host "::notice title=O'rnatuvchi::o'rnatildi, ishladi, o'chirildi ($([math]::Round((Get-Item $setup).Length/1MB,1)) MB)"
+
       - name: .exe ni o'zini tekshirish rejimida ishga tushirish
         shell: pwsh
         run: |
@@ -46,10 +73,17 @@ jobs:
           python packaging/ci_report.py selftest.json
           exit $LASTEXITCODE
 
-      # Foydalanuvchi uchun: bitta ZIP, ochilganda darhol teach-by-doing.exe ko'rinadi
+      # Foydalanuvchi uchun 1: o'rnatish fayli
       - uses: actions/upload-artifact@v4
         with:
-          name: teach-by-doing-windows
+          name: teach-by-doing-setup
+          path: dist/*-setup.exe
+          if-no-files-found: error
+
+      # Foydalanuvchi uchun 2: o'rnatishsiz (portable) — ochilganda darhol teach-by-doing.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teach-by-doing-portable
           path: dist/teach-by-doing/
           if-no-files-found: error
 
@@ -60,6 +94,7 @@ jobs:
           name: release-zip-va-selftest
           path: |
             dist/*.zip
+            dist/*-setup.exe
             selftest.json
           if-no-files-found: warn
 
@@ -80,7 +115,7 @@ jobs:
         run: |
           # Release GitHub sahifasida qo'lda yaratilgan bo'lsa — faqat ZIP qo'shiladi
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" *.zip --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$GITHUB_REF_NAME" *.zip *-setup.exe --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$GITHUB_REF_NAME" *.zip \
               --repo "$GITHUB_REPOSITORY" \
