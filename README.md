@@ -63,6 +63,16 @@ ketayotgani bilan), ✕ yakunlanmagan. Muammo boshlanganda va tugaganda soat yon
 chiqadi («Muammo #3 boshlandi» / «Muammo #3 tugadi»). Muammolar ko'payib ketsa, oynada faqat oxirgi 9 tasi
 ko'rinadi, eskilari bitta `+N ✓` belgisiga yig'iladi.
 
+**Avtomatik suratlar.** Muammo boshida va oxirida — butun ekran. Bundan tashqari har bir tahrirdan
+(Delete, Enter, Ctrl+V/X/Z, sudrash) 1 soniya keyin oxirgi bosilgan joy atrofidan ~600×400 qirqib olinadi
+— kichik o'zgarishlar (bitta qator, bitta belgi) ham yaxshi ko'rinadi. Ketma-ket tahrirlar uchun bitta surat,
+suratlar orasida kamida 3 soniya, hech narsa o'zgarmagan bo'lsa saqlanmaydi, parol oynalarida olinmaydi.
+O'chirish: `config.toml` da `edit_screenshots = false`.
+
+**Hisobot tuzilishi.** Har bir muammo — alohida blok: *Oyna, Sahifa, Uslublar, Tahrirlar soni → Oldin (surat)
+→ Qilingan amallar (raqamlangan) → Keyin (surat)*. Sudrash ham yoziladi (qayerdan → qayerga).
+Boshida statistika: tahrirlar muammo ichida/tashqarida, muammolar soni, jami va o'rtacha vaqt, eng uzog'i.
+
 ZIP ichida: `report.md` (hisobot — AI uchun ko'rsatma bilan), muammo suratlari va xom yozuv `events.jsonl`.
 Fayllar `sessions\AI uchun\` papkasida saqlanadi.
 
@@ -163,6 +173,7 @@ Namuna: [docs/namuna-hisobot.md](docs/namuna-hisobot.md). O'chirish: `config.tom
 - [x] 5½. Paneldagi belgi, kamyob tugmalar, hudud tanlab skrinshot
 - [x] 6. Word / InDesign integratsiyasi (COM): aniq fayl hodisalari, uslub, shrift, sahifa
 - [x] 7. Paketlash: `.exe` (PyInstaller), GitHub Actions'da Windows testlari, `--selftest`, Releases
+- [x] 9. Tahrirdan keyingi qirqilgan avto-suratlar, sudrash, hisobotda har muammo uchun blok, statistika
 - [x] 8. Oyna (Boshlash / Tugatish / AI uchun ZIP), muammo — ` ikki marta + avtomatik "oldin/keyin" suratlari
 
 ## Qarorlar

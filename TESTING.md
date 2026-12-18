@@ -10,6 +10,15 @@ Har bosqichdan keyin Windowsda tekshiriladi. Natijani `[ ]` -> `[x]` qiling yoki
 - [ ] Ctrl+S -> `hotkey` + `file: save`
 - [ ] **Maxfiylik:** brauzerda parol maydoniga yozish -> faqat `"redacted": true`, matn YO'Q
 
+## 9-bosqich — tahrir suratlari, sudrash, bloklar (v0.10)
+- [ ] InDesign'da Delete / Enter / Ctrl+V -> ~1 s keyin `screens/` da qirqilgan (600×400 atrofida) surat
+- [ ] Ketma-ket 5 ta Enter -> bitta surat; hech narsa o'zgarmasa surat yo'q
+- [ ] Freymni sichqoncha bilan sudrash -> hisobotda "↔ Sudradi" + surat
+- [ ] Ikki monitor / 125% masshtab: qirqilgan joy aynan bosilgan joy atrofidami
+- [ ] InDesign sekinlashmadimi (sezilarli to'xtalish bo'lsa yozing)
+- [ ] Hisobotda "Muammolar — batafsil": Oldin -> Qilingan amallar -> Keyin
+- [ ] events.jsonl oxirida `diag`: mouse_presses ≈ clicks_logged
+
 ## 8-bosqich — oyna, ikki marta bosish, AI uchun ZIP (v0.9)
 - [ ] Dasturni ochish -> oyna "Tayyor" + ko'k belgi soat yonida
 - [ ] Ikkinchi marta ochish -> yangi oyna EMAS, borini oldinga chiqaradi

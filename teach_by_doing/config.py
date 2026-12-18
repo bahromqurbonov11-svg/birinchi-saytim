@@ -71,6 +71,12 @@ class Config:
     problem_screenshots: bool = True
     # Muammo boshlanganda/tugaganda qisqa bildirishnoma (soat yonida)
     problem_notifications: bool = True
+    # Tahrirdan keyin (Delete, Enter, Ctrl+V/X/Z, sudrash) avtomatik qirqilgan surat
+    edit_screenshots: bool = True
+    edit_shot_delay: float = 1.0          # tahrirdan keyin shuncha soniya kutib (tahrirlar ketma-ket bo'lsa — oxirgisidan)
+    edit_shot_min_interval: float = 3.0   # suratlar orasida kamida shuncha soniya
+    edit_shot_width: int = 600            # bosilgan joy atrofidan qirqiladigan hudud (piksel)
+    edit_shot_height: int = 400
     hotkeys: Hotkeys = field(default_factory=Hotkeys)
 
     @classmethod

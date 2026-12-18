@@ -10,6 +10,12 @@ whisper_language = ""       # "" = avtomatik; "uz", "ru", "en"
 problem_double_press = true # muammo tugmasi faqat 2 marta tez bosilganda ishlaydi
 double_press_seconds = 0.45
 problem_screenshots = true  # muammo boshida va oxirida avtomatik surat
+problem_notifications = true
+edit_screenshots = true     # Delete/Enter/Ctrl+V/X/Z/sudrashdan keyin qirqilgan surat
+edit_shot_delay = 1.0
+edit_shot_min_interval = 3.0
+edit_shot_width = 600
+edit_shot_height = 400
 
 [hotkeys]
 # Kamyob birikmalar: hammasi Esc ostidagi ` (Ё) tugmasida. Bo'sh = o'chiq.

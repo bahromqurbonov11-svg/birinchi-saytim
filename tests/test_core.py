@@ -445,3 +445,107 @@ def test_recorder_problem_registry_and_notifications(tmp_path, monkeypatch):
     assert "#1 boshlandi" in msgs[0] and "#1 tugadi" in msgs[1] and "#2 boshlandi" in msgs[2]
     r.stop()
     assert r.problems[1]["unfinished"] is True
+
+
+def test_crop_box_stays_on_screen():
+    from teach_by_doing.recorder import crop_box
+
+    assert crop_box([(500, 400)], (600, 400), (1920, 1080)) == (200, 200, 800, 600)
+    assert crop_box([(10, 10)], (600, 400), (1920, 1080)) == (0, 0, 600, 400)          # chetda
+    assert crop_box([(1915, 1075)], (600, 400), (1920, 1080)) == (1320, 680, 1920, 1080)
+    l, t, r, b = crop_box([(100, 100), (1000, 300)], (600, 400), (1920, 1080))         # uzun sudrash
+    assert l <= 100 and r >= 1000 and b - t == 400
+    assert crop_box([(-1900, 50)], (600, 400), (3840, 1080), origin=(-1920, 0))[0] == 0  # chap monitor
+
+
+def test_drag_and_edit_screenshots(tmp_path, monkeypatch):
+    import time
+
+    from PIL import Image
+
+    shots = {"n": 0}
+
+    def fake_grab():
+        shots["n"] += 1
+        return Image.new("RGB", (1920, 1080), (shots["n"] * 40 % 255, 0, 0)), (0, 0)
+
+    monkeypatch.setattr("teach_by_doing.recorder.grab_screen", fake_grab)
+    monkeypatch.setattr("teach_by_doing.winapi.element_at", lambda x, y: None)
+    monkeypatch.setattr("teach_by_doing.winapi.focused_is_password", lambda: False)
+    cfg = Config()
+    cfg.edit_shot_delay, cfg.edit_shot_min_interval = 0.05, 0.0
+    s = Session(tmp_path, "edit")
+    r = Recorder(cfg, s)
+    r._window = types.SimpleNamespace(process="InDesign.exe", title="kitob.indd", pid=1)
+    left = types.SimpleNamespace(name="left")
+    r.on_click(300, 300, left, True)
+    r.on_click(302, 301, left, False)        # oddiy bosish — sudrash emas
+    r.on_click(300, 300, left, True)
+    r.on_click(700, 450, left, False)        # sudrash
+    time.sleep(0.3)
+    r.on_press(K(name="delete"))
+    r.on_press(K(name="enter"))               # ketma-ket — bitta surat
+    time.sleep(0.3)
+    r.stop()
+    ev = read_events(s.events_path)
+    drags = [e for e in ev if e["type"] == "drag"]
+    assert len(drags) == 1 and drags[0]["from"] == [300, 300] and drags[0]["to"] == [700, 450]
+    edit_shots = [e for e in ev if e["type"] == "screenshot" and e.get("auto") == "edit"]
+    assert len(edit_shots) == 2
+    l, t, rr, b = edit_shots[0]["region"]
+    assert rr - l >= 600 and b - t >= 400 and l <= 300 and rr >= 700
+    end = ev[-1]
+    assert end["type"] == "session_end" and end["diag"]["mouse_presses"] == 2 and end["diag"]["clicks_logged"] == 2
+
+    rep = build_report(s.dir)
+    assert "↔ Sudradi: (300, 300) → (700, 450)" in rep and "📷 Tahrirdan keyin" in rep
+    assert "Tahrirlar (Delete/Enter/Ctrl+V/X/Z, sudrash): 3" in rep
+
+
+def test_edit_screenshot_skips_identical_and_sensitive(tmp_path, monkeypatch):
+    import time
+
+    from PIL import Image
+
+    monkeypatch.setattr("teach_by_doing.recorder.grab_screen", lambda: (Image.new("RGB", (800, 600)), (0, 0)))
+    cfg = Config()
+    cfg.edit_shot_delay, cfg.edit_shot_min_interval = 0.02, 0.0
+    s = Session(tmp_path, "same")
+    r = Recorder(cfg, s)
+    r._window = types.SimpleNamespace(process="x.exe", title="doc", pid=1)
+    r._last_point = (100, 100)
+    for _ in range(2):
+        r._edit_happened()
+        time.sleep(0.15)
+    r._window = types.SimpleNamespace(process="x.exe", title="Enter password", pid=1)
+    r._last_point = (500, 500)
+    r._edit_happened()
+    time.sleep(0.15)
+    r.stop()
+    shots = [e for e in read_events(s.events_path) if e["type"] == "screenshot"]
+    assert len(shots) == 1  # ikkinchisi bir xil, uchinchisi parol oynasi
+
+
+def test_report_problem_blocks_and_stats(tmp_path):
+    s = Session(tmp_path, "blk")
+    s.log("window", app="InDesign.exe", window="kitob.indd")
+    s.log("context", app="InDesign", doc="kitob.indd", changes={"page": "277", "style": "Title"})
+    s.log("problem_start", n=1, app="InDesign.exe", window="kitob.indd")
+    s.log("screenshot", file="screens/screen_001.png", auto="problem_start")
+    s.log("hotkey", combo="Ctrl+X", app="InDesign.exe")
+    s.log("context", app="InDesign", doc="kitob.indd", changes={"style": "First Paragraph"})
+    s.log("key", key="Enter", app="InDesign.exe")
+    s.log("screenshot", file="screens/screen_002.png", auto="edit")
+    s.log("screenshot", file="screens/screen_003.png", auto="problem_end")
+    s.log("problem_end", n=1, seconds=42.0, app="InDesign.exe", window="kitob.indd")
+    s.log("key", key="Delete", app="InDesign.exe")
+    s.close()
+    rep = build_report(s.dir)
+    block = rep.split("### Muammo #1")[1].split("## Xronologiya")[0]
+    assert "- Sahifa: 277" in block and "- Uslublar: First Paragraph" in block and "- Tahrirlar: 3" not in block
+    assert "- Tahrirlar: 2" in block
+    assert block.index("**Oldin:**") < block.index("**Qilingan amallar:**") < block.index("**Keyin:**")
+    assert "1. `" in block and "Ctrl+X" in block and "📷 Tahrirdan keyin" in block
+    assert "screen_001" not in block.split("**Qilingan amallar:**")[1].split("**Keyin:**")[0]
+    assert "muammolar ichida 2, tashqarida 1" in rep
+    assert "Muammolar: 1, hal bo'lgani: 1; jami 42 s" in rep

@@ -14,9 +14,25 @@ from .config import Config
 from .events import Session
 from .keys import FILE_COMBOS, MODIFIERS, combo_string, hotkey_to_combo, vk_to_name
 from .privacy import should_record_text
+from .report import EDIT_COMBOS
 from .textbuffer import TextBuffer
 
 FILENAME_RE = re.compile(r"([\w\-. ()\[\]]+\.[A-Za-z0-9]{2,5})")
+
+DRAG_MIN_PX = 8
+
+
+def crop_box(points, size: tuple[int, int], screen: tuple[int, int], origin=(0, 0)) -> tuple[int, int, int, int]:
+    """Nuqtalarni (ekran koordinatasi) o'z ichiga oluvchi, kamida `size` o'lchamli, ekrandan chiqmaydigan hudud."""
+    sw, sh = screen
+    xs = [p[0] - origin[0] for p in points]
+    ys = [p[1] - origin[1] for p in points]
+    w = min(sw, max(size[0], max(xs) - min(xs) + 80))
+    h = min(sh, max(size[1], max(ys) - min(ys) + 80))
+    cx, cy = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
+    left = min(max(0, cx - w // 2), sw - w)
+    top = min(max(0, cy - h // 2), sh - h)
+    return int(left), int(top), int(left + w), int(top + h)
 
 
 class Recorder:
@@ -47,6 +63,15 @@ class Recorder:
         self.problem: tuple[int, float] | None = None  # ochiq muammo: (raqam, boshlangan vaqt)
         # Muammolar reyestri (oyna uchun): [{"n", "start", "end", "unfinished"}]
         self.problems: list[dict] = []
+        # Tahrirdan keyingi avto-surat
+        self._last_point: tuple[int, int] | None = None  # oxirgi bosilgan joy
+        self._press: tuple[int, int, float] | None = None  # sudrash boshlanishi
+        self._edit_timer: threading.Timer | None = None
+        self._edit_points: list[tuple[int, int]] = []
+        self._last_edit_shot = 0.0
+        self._last_edit_hash: str | None = None
+        self._edit_lock = threading.Lock()
+        self.diag = {"mouse_presses": 0, "clicks_logged": 0, "skipped_paused": 0, "skipped_own": 0}
 
     # ---------- yordamchilar ----------
     def _ctx(self) -> dict:
@@ -96,19 +121,85 @@ class Recorder:
 
     # ---------- sichqoncha ----------
     def on_click(self, x, y, button, pressed):
-        if not pressed or self.paused or self.selecting:
+        if pressed:
+            self.diag["mouse_presses"] += 1
+        if self.paused or self.selecting:
+            if pressed:
+                self.diag["skipped_paused"] += 1
+            self._press = None
             return
+        if not pressed:
+            self._on_release(int(x), int(y), button)
+            return
+        self._press = (int(x), int(y), time.time()) if getattr(button, "name", "") == "left" else None
+        self._last_point = (int(x), int(y))
         self.text.flush("click")
         el = winapi.element_at(int(x), int(y))
         data = {"x": int(x), "y": int(y), "button": getattr(button, "name", str(button))}
         if el:
             if el.pop("pid", 0) == self._pid or (el.get("name") or "").startswith("teach-by-doing"):
+                self.diag["skipped_own"] += 1
                 return  # o'zimizning belgi va menyu
             if el.pop("is_password", False):
                 el["name"] = "[parol maydoni]"
             data["element"] = el
         self.s.log("click", **data, **self._ctx())
+        self.diag["clicks_logged"] += 1
         self._ask_context()
+
+    def _on_release(self, x: int, y: int, button) -> None:
+        press, self._press = self._press, None
+        if press is None or getattr(button, "name", "") != "left":
+            return
+        x0, y0, t0 = press
+        if abs(x - x0) < DRAG_MIN_PX and abs(y - y0) < DRAG_MIN_PX:
+            return  # oddiy bosish
+        self.s.log("drag", **{"from": [x0, y0], "to": [x, y]}, seconds=round(time.time() - t0, 2),
+                   distance=int(((x - x0) ** 2 + (y - y0) ** 2) ** 0.5), **self._ctx())
+        self._last_point = (x, y)
+        self._ask_context()
+        self._edit_happened([(x0, y0), (x, y)])
+
+    # ---------- tahrirdan keyingi avto-surat ----------
+    def _edit_happened(self, points=None) -> None:
+        if not self.cfg.edit_screenshots or self.paused:
+            return
+        pts = points or ([self._last_point] if self._last_point else [])
+        with self._edit_lock:
+            self._edit_points.extend(pts)
+            if self._edit_timer is not None:
+                self._edit_timer.cancel()  # ketma-ket tahrirlar — oxirgisidan keyin bitta surat
+            wait = max(self.cfg.edit_shot_delay,
+                       self._last_edit_shot + self.cfg.edit_shot_min_interval - time.time())
+            self._edit_timer = threading.Timer(wait, self._edit_shot)
+            self._edit_timer.daemon = True
+            self._edit_timer.start()
+
+    def _edit_shot(self) -> None:
+        import hashlib
+
+        with self._edit_lock:
+            points, self._edit_points = self._edit_points[-20:], []
+            self._edit_timer = None
+        if self.stop_event.is_set() or self.paused or self.selecting or self._window is None:
+            return
+        if any(w.lower() in (self._window.title or "").lower() for w in self.cfg.sensitive_title_words):
+            return  # parol oynalari va h.k.
+        try:
+            img, origin = grab_screen()
+        except Exception as e:  # noqa: BLE001
+            self.s.log("error", where="screenshot", message=str(e))
+            return
+        box = None
+        if points:
+            box = crop_box(points, (self.cfg.edit_shot_width, self.cfg.edit_shot_height), img.size, origin)
+        part = img.crop(box) if box else img
+        digest = hashlib.md5(part.tobytes()).hexdigest()  # noqa: S324 - faqat takrorni aniqlash
+        if digest == self._last_edit_hash:
+            return  # hech narsa o'zgarmagan
+        self._last_edit_hash = digest
+        self._last_edit_shot = time.time()
+        self._save_shot(img, box, self._ctx(), auto="edit")
 
     # ---------- klaviatura ----------
     def on_press(self, key):
@@ -134,16 +225,21 @@ class Recorder:
                 return
             self.text.flush("combo")
             self.s.log("hotkey", combo=combo, **self._ctx())
+            if combo in EDIT_COMBOS:
+                self._edit_happened()
             if combo in FILE_COMBOS and not self._com_app(self._window.process if self._window else None):
                 self.s.log("file", action=FILE_COMBOS[combo], **self._ctx())
             self._ask_context()
             return
         if name == "backspace":
             self.text.backspace()
+            self._edit_happened()
         elif name in ("enter", "tab"):
             self.text.flush(name)
             self.s.log("key", key=name.capitalize(), **self._ctx())
             self._ask_context()
+            if name == "enter":
+                self._edit_happened()
         elif name == "space":
             self.text.add(" ")
         elif name is not None:
@@ -151,6 +247,9 @@ class Recorder:
             if name in ("esc", "delete") or name.startswith("f"):
                 self.text.flush(name)
                 self.s.log("key", key=name.capitalize(), **self._ctx())
+                if name == "delete":
+                    self._ask_context()
+                    self._edit_happened()
         else:
             ch = getattr(key, "char", None)
             if ch and ch.isprintable():
@@ -319,6 +418,9 @@ class Recorder:
 
     def stop(self) -> None:
         self.stop_event.set()
+        with self._edit_lock:
+            if self._edit_timer is not None:
+                self._edit_timer.cancel()
         if self._hotkeys:
             self._hotkeys.stop()
         for x in self._listeners:
@@ -331,7 +433,7 @@ class Recorder:
             if res:
                 self._voice_done(*res)
         self._end_problem(unfinished=True)
-        self.s.log("session_end")
+        self.s.log("session_end", diag=self.diag)  # tekshirish uchun: bosishlar yo'qolmadimi
         self.s.close()
 
     def run(self) -> None:
