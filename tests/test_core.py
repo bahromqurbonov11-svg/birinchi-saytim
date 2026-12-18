@@ -293,3 +293,29 @@ def test_own_tray_clicks_not_logged(tmp_path, monkeypatch):
     s.close()
     ev = read_events(s.events_path)
     assert len(ev) == 1 and ev[0]["element"] == {"name": "OK", "control": "ButtonControl"}
+
+
+def test_quiet_voice_is_normalized(tmp_path):
+    import numpy as np
+    import pytest
+
+    sf = pytest.importorskip("soundfile")
+    from teach_by_doing.capture import normalize_audio
+
+    p = tmp_path / "v.wav"
+    t = np.linspace(0, 1, 16000, dtype="float32")
+    sf.write(str(p), 0.03 * np.sin(2 * np.pi * 220 * t) + 0.01, 16000)
+    gain = normalize_audio(p)
+    data, _ = sf.read(str(p), dtype="float32")
+    assert gain > 20 and 0.85 < np.abs(data).max() <= 0.91 and abs(data.mean()) < 0.01
+    assert normalize_audio(p) == 1.0  # baland yozuvga tegilmaydi
+
+
+def test_report_skips_untitled_popup_of_same_app(tmp_path):
+    s = Session(tmp_path, "pop")
+    s.log("window", app="InDesign.exe", window="kitob.indd @ 125%")
+    s.log("window", app="InDesign.exe", window="")
+    s.log("window", app="InDesign.exe", window="kitob.indd @ 125%")
+    s.close()
+    rep = build_report(s.dir)
+    assert rep.count("### [") == 1 and "Masshtab" not in rep

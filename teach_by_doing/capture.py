@@ -28,8 +28,27 @@ def take_screenshot(path: Path) -> Path:
     return save_image(img, path)
 
 
+def normalize_audio(path: Path, target_peak: float = 0.9, max_gain: float = 30.0) -> float:
+    """Past ovozli yozuvni balandlatish (mikrofon sezgirligi past bo'lsa). -> qo'llangan kuchaytirish."""
+    import numpy as np
+    import soundfile as sf
+
+    data, sr = sf.read(str(path), dtype="float32")
+    if data.size == 0:
+        return 1.0
+    data = data - float(data.mean())  # doimiy siljishni olib tashlash
+    peak = float(np.abs(data).max())
+    if peak <= 1e-6:
+        return 1.0
+    gain = min(target_peak / peak, max_gain)
+    if gain <= 1.05:
+        return 1.0
+    sf.write(str(path), np.clip(data * gain, -1.0, 1.0), sr)
+    return round(gain, 1)
+
+
 class VoiceRecorder:
-    """Ctrl+Alt+V: birinchi bosish — boshlash, ikkinchisi — to'xtatish."""
+    """Birinchi bosish — boshlash, ikkinchisi — to'xtatish."""
 
     def __init__(self, samplerate: int = 16000, max_seconds: int = 120):
         self.samplerate = samplerate
@@ -83,4 +102,8 @@ class VoiceRecorder:
             self._file.close()
             path, secs = self._path, round(time.time() - self._started, 1)
             self._stream = self._file = self._path = None
-            return path, secs
+        try:
+            normalize_audio(path)
+        except Exception:  # noqa: BLE001 - asl yozuv saqlanib qoladi
+            pass
+        return path, secs

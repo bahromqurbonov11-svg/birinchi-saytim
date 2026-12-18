@@ -215,13 +215,24 @@ def build_report(session_dir: Path) -> str:
     in_problem = False
     last_win: tuple | None = None  # (app, sarlavha masshtabsiz)
     last_click: dict | None = None
+    last_title = None
     for e in events:
         ty = e.get("type")
         prefix = "🔸 " if in_problem else ""
         if ty == "window":
             title = _window_title(e)
+            if title and e.get("app") == (last_win or (None,))[0]:
+                prev_title, last_title = last_title, title
+            else:
+                prev_title = last_title
+                if title:
+                    last_title = title
             key = (e.get("app"), ZOOM_RE.sub("", title))
             zoom = ZOOM_RE.search(title)
+            if not title and last_win and e.get("app") == last_win[0]:
+                continue  # shu dasturning nomsiz qalqib chiquvchi oynasi (ro'yxat, dialog)
+            if key == last_win and title == prev_title:
+                continue  # o'sha oynaga qaytdi (qalqib chiquvchi oynadan keyin)
             if key == last_win and zoom:
                 # faqat masshtab o'zgardi — yangi bo'lim emas, bitta qator
                 line = f"- `{_fmt_t(e['t'])}` {prefix}🔍 Masshtab: {zoom.group(1)}"

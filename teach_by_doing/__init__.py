@@ -1,2 +1,2 @@
 """teach-by-doing: ish jarayonini yozib olib, AI uchun hisobot tayyorlaydi."""
-__version__ = "0.8.1"
+__version__ = "0.8.2"
