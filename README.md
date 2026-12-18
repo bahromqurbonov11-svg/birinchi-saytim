@@ -17,7 +17,7 @@ Yozuvlar: **Документы\\teach-by-doing\\sessions**. O'chirish: "Прог
 1. `teach-by-doing-…-windows.zip` ni yuklab oling:
    - [**Releases**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/releases) sahifasidan, yoki
    - Releases bo'sh bo'lsa: [**Actions**](https://github.com/bahromqurbonov11-svg/birinchi-saytim/actions)
-     → eng oxirgi yashil ✅ "Windows build" → **Xulosa** → pastdagi **Artifacts** → `teach-by-doing-windows`
+     → eng oxirgi yashil ✅ "Windows build" → **Xulosa** → pastdagi **Artifacts** → `teach-by-doing-portable`
      (GitHub'ga kirgan bo'lish kerak; 90 kun saqlanadi). Bu ZIP ni ochsangiz, ichida darhol `teach-by-doing.exe`.
 2. ZIP ni istalgan papkaga oching (masalan `Hujjatlar\teach-by-doing`).
 3. `teach-by-doing.exe` ni ikki marta bosing.
